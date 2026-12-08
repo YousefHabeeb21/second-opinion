@@ -1,0 +1,27 @@
+# Secrets and per-machine config (PLAN.md B3): every env file except the two committed ones
+.env*
+!.env.example
+!.env.dev
+
+# Terraform inputs with personal values (e.g. budget_email): name them *.secret.tfvars
+*.secret.tfvars
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+
+# Python / Node / Go build output
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+dist/
+bin/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

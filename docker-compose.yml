@@ -1,0 +1,102 @@
+# Second Opinion: local stack. Start with `make up ENV=dev` (the Makefile passes --env-file .env.<ENV>).
+#
+# P0 runs only the local stand-ins for AWS. The three programs (ingest, processor, web) and Airflow
+# are added in their phases. Each service gets the same env file, so a setting is defined once.
+
+x-env: &app-env
+  env_file:
+    - path: .env.${APP_ENV:-dev}
+      required: true
+    - path: .env.${APP_ENV:-dev}.local     # your secrets (gitignored); optional
+      required: false
+
+services:
+  # ── Fake AWS: Kinesis, S3, DynamoDB (and Glue) on :4566 ──────────────
+  floci:
+    image: floci/floci:2.6.0
+    ports: ["4566:4566"]
+    environment:
+      FLOCI_DEFAULT_REGION: ${AWS_REGION}
+      FLOCI_HOSTNAME: floci
+      FLOCI_STORAGE_MODE: persistent             # survive restarts: the real-data run lasts weeks (C12)
+      FLOCI_STORAGE_PERSISTENT_PATH: /app/data
+      # Check signatures and bucket policies like real S3, so dev proves only live/ and stats/ are public.
+      FLOCI_SERVICES_S3_ENFORCE_AUTH: "true"
+    volumes:
+      - floci-data:/app/data
+    restart: unless-stopped
+
+  # ── Iceberg catalog (stands in for AWS Glue) on :8181 ────────────────
+  # Keeps the list of tables in a SQLite file on a volume; table files live in the lake bucket on Floci.
+  # Not given the shared env file on purpose: this image reads CATALOG_URI as *its own* database address.
+  iceberg-rest:
+    image: apache/iceberg-rest-fixture:1.10.1
+    ports: ["8181:8181"]
+    environment:
+      CATALOG_CATALOG__IMPL: org.apache.iceberg.jdbc.JdbcCatalog
+      CATALOG_URI: jdbc:sqlite:/home/iceberg/iceberg_catalog.db?journal_mode=WAL
+      CATALOG_JDBC_USER: iceberg
+      CATALOG_JDBC_PASSWORD: iceberg
+      CATALOG_WAREHOUSE: s3://${LAKE_BUCKET}/warehouse
+      CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
+      CATALOG_S3_ENDPOINT: ${AWS_ENDPOINT_URL}
+      CATALOG_S3_PATH__STYLE__ACCESS: "true"
+      AWS_REGION: ${AWS_REGION}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+    volumes:
+      # Mounted on the image user's home (uid 1000), so a fresh volume is writable by that user.
+      - iceberg-catalog:/home/iceberg
+    depends_on: [floci]
+    restart: unless-stopped
+
+  # ── Trino (stands in for Athena; Athena v3 is built on Trino) on :8090 ─
+  trino:
+    image: trinodb/trino:476
+    # Only what it needs (least privilege): no CTA key or other app settings.
+    environment:
+      CATALOG_URI: ${CATALOG_URI}
+      AWS_ENDPOINT_URL: ${AWS_ENDPOINT_URL}
+      AWS_REGION: ${AWS_REGION}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+    ports: ["8090:8080"]
+    volumes:
+      - ./infra/local/trino/catalog:/etc/trino/catalog:ro
+      - ./infra/local/trino/bootstrap.sql:/opt/so/bootstrap.sql:ro
+    depends_on: [iceberg-rest]
+    healthcheck:
+      test: ["CMD", "/usr/lib/trino/bin/health-check"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    restart: unless-stopped
+
+  # ── One-shot tools (run by the Makefile, so you don't install them) ──
+  terraform:
+    profiles: ["tools"]
+    image: hashicorp/terraform:1.12.2
+    <<: *app-env
+    environment:
+      TF_IN_AUTOMATION: "1"
+      TF_VAR_region: ${AWS_REGION}
+      TF_VAR_stream_name: ${CTA_EVENTS_STREAM}
+      TF_VAR_lake_bucket: ${LAKE_BUCKET}
+      TF_VAR_serving_bucket: ${SERVING_BUCKET}
+      TF_VAR_live_table_name: ${LIVE_TABLE_NAME}
+      TF_VAR_status_table_name: ${STATUS_TABLE_NAME}
+    volumes:
+      - .:/work
+    working_dir: /work
+
+  awscli:
+    profiles: ["tools"]
+    image: amazon/aws-cli:2.22.0
+    <<: *app-env
+    volumes:
+      - .:/work
+    working_dir: /work
+
+volumes:
+  floci-data:
+  iceberg-catalog:
