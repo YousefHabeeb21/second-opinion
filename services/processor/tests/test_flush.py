@@ -6,9 +6,9 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
-from processor.flush import Flusher
 
 from processor.core import SeenIDs, process_batch
+from processor.flush import Flusher
 from processor.sinks import IcebergSink
 from processor.state import States, StateStore, to_item
 from tests.helpers import T0, position
