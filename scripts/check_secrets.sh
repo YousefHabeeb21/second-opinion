@@ -6,6 +6,7 @@
 #   1. In committed env files, settings named *KEY*, *SECRET*, *TOKEN*, *PASSWORD* must be empty
 #      or Floci's dummy value "test". Real values belong in .env.<env>.local (gitignored).
 #   2. Files meant to stay local (.env*.local, *.secret.tfvars) must never be committed at all.
+#   3. Private working notes (CLAUDE.md, PLAN.md, .claude/, docs/walkthroughs/) must never be committed.
 set -u
 
 if [ "${1:-}" = "--all" ]; then
@@ -19,6 +20,12 @@ fi
 bad=0
 while IFS= read -r f; do
   [ -n "$f" ] || continue
+  case "$f" in
+    CLAUDE.md|PLAN.md|.claude/*|docs/walkthroughs/*)
+      echo "✗ $f: private working notes stay off GitHub (git rm --cached '$f')"
+      bad=1
+      continue ;;
+  esac
   base=$(basename -- "$f")
   case "$base" in
     .env*.local|*.secret.tfvars)
@@ -47,6 +54,6 @@ while IFS= read -r f; do
 done <<< "$files"
 
 if [ "$bad" -ne 0 ]; then
-  echo "Commit refused: secrets found (values not shown). Fix the lines above, then commit again."
+  echo "Commit refused: secrets or private files found (values not shown). Fix the lines above, then commit again."
   exit 1
 fi

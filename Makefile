@@ -50,7 +50,7 @@ local-guard:
 	@grep -Eq '^AWS_ENDPOINT_URL=.+' $(ENV_FILE) || { echo "AWS_ENDPOINT_URL is empty in $(ENV_FILE): refusing, that would be real AWS."; exit 1; }
 
 # Safety (CLAUDE.md): this target only ever builds the Floci stand-ins. Real AWS goes through
-# envs/hybrid in P7, and only with Yousef's OK.
+# envs/hybrid in P7, and only with the owner's explicit OK.
 tf-local: env-check local-guard ## Create the stream, buckets and DynamoDB tables in Floci
 	$(COMPOSE) run --rm -T terraform -chdir=$(TF_LOCAL) init -input=false -upgrade=false
 	$(COMPOSE) run --rm -T terraform -chdir=$(TF_LOCAL) apply -input=false -auto-approve

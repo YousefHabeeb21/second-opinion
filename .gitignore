@@ -30,3 +30,9 @@ bin/
 .DS_Store
 .idea/
 .vscode/
+
+# Private working notes: kept on the owner's machine (backed up in a separate private repo), never published.
+/CLAUDE.md
+/PLAN.md
+/.claude/
+/docs/walkthroughs/
