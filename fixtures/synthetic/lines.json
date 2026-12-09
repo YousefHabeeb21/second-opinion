@@ -1,0 +1,2677 @@
+{
+ "source": "CTA GTFS static feed (weekday, most common pattern)",
+ "lines": [
+  {
+   "route": "Red",
+   "tr_dr": "5",
+   "destination_name": "95th/Dan Ryan",
+   "destination_station_id": "40450",
+   "stations": [
+    {
+     "station_id": "40900",
+     "stop_id": "30174",
+     "name": "Howard",
+     "lat": 42.01906,
+     "lon": -87.67289,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41190",
+     "stop_id": "30228",
+     "name": "Jarvis",
+     "lat": 42.01588,
+     "lon": -87.66909,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "40100",
+     "stop_id": "30021",
+     "name": "Morse",
+     "lat": 42.00836,
+     "lon": -87.66591,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41300",
+     "stop_id": "30252",
+     "name": "Loyola",
+     "lat": 42.00107,
+     "lon": -87.66106,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40760",
+     "stop_id": "30148",
+     "name": "Granville",
+     "lat": 41.99366,
+     "lon": -87.6592,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "40880",
+     "stop_id": "30170",
+     "name": "Thorndale",
+     "lat": 41.99026,
+     "lon": -87.65908,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41380",
+     "stop_id": "30268",
+     "name": "Bryn Mawr",
+     "lat": 41.9835,
+     "lon": -87.65884,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40340",
+     "stop_id": "30067",
+     "name": "Berwyn",
+     "lat": 41.97798,
+     "lon": -87.65867,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "41200",
+     "stop_id": "30230",
+     "name": "Argyle",
+     "lat": 41.97345,
+     "lon": -87.65853,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "40770",
+     "stop_id": "30150",
+     "name": "Lawrence",
+     "lat": 41.96914,
+     "lon": -87.65849,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40540",
+     "stop_id": "30106",
+     "name": "Wilson",
+     "lat": 41.96427,
+     "lon": -87.65759,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40080",
+     "stop_id": "30017",
+     "name": "Sheridan",
+     "lat": 41.95378,
+     "lon": -87.65493,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41420",
+     "stop_id": "30274",
+     "name": "Addison (Red)",
+     "lat": 41.94743,
+     "lon": -87.65363,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41320",
+     "stop_id": "30256",
+     "name": "Belmont (Red/Brown/Purple)",
+     "lat": 41.93975,
+     "lon": -87.65338,
+     "secs_to_next": 270
+    },
+    {
+     "station_id": "41220",
+     "stop_id": "30234",
+     "name": "Fullerton",
+     "lat": 41.92505,
+     "lon": -87.65287,
+     "secs_to_next": 165
+    },
+    {
+     "station_id": "40650",
+     "stop_id": "30126",
+     "name": "North/Clybourn",
+     "lat": 41.91065,
+     "lon": -87.64918,
+     "secs_to_next": 195
+    },
+    {
+     "station_id": "40630",
+     "stop_id": "30122",
+     "name": "Clark/Division",
+     "lat": 41.90392,
+     "lon": -87.63141,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "41450",
+     "stop_id": "30280",
+     "name": "Chicago (Red)",
+     "lat": 41.89667,
+     "lon": -87.62818,
+     "secs_to_next": 75
+    },
+    {
+     "station_id": "40330",
+     "stop_id": "30065",
+     "name": "Grand (Red)",
+     "lat": 41.89167,
+     "lon": -87.62802,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41660",
+     "stop_id": "30290",
+     "name": "Lake (Subway)",
+     "lat": 41.88481,
+     "lon": -87.62781,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41090",
+     "stop_id": "30212",
+     "name": "Monroe (Red)",
+     "lat": 41.88074,
+     "lon": -87.6277,
+     "secs_to_next": 75
+    },
+    {
+     "station_id": "40560",
+     "stop_id": "30110",
+     "name": "Jackson (Red)",
+     "lat": 41.87815,
+     "lon": -87.6276,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "41490",
+     "stop_id": "30286",
+     "name": "Harrison",
+     "lat": 41.87404,
+     "lon": -87.62748,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "41400",
+     "stop_id": "30270",
+     "name": "Roosevelt",
+     "lat": 41.86737,
+     "lon": -87.6274,
+     "secs_to_next": 180
+    },
+    {
+     "station_id": "41000",
+     "stop_id": "30194",
+     "name": "Cermak-Chinatown",
+     "lat": 41.85321,
+     "lon": -87.63097,
+     "secs_to_next": 210
+    },
+    {
+     "station_id": "40190",
+     "stop_id": "30037",
+     "name": "Sox-35th",
+     "lat": 41.83119,
+     "lon": -87.63064,
+     "secs_to_next": 180
+    },
+    {
+     "station_id": "41230",
+     "stop_id": "30238",
+     "name": "47th (Red)",
+     "lat": 41.81032,
+     "lon": -87.63094,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41170",
+     "stop_id": "30224",
+     "name": "Garfield (Red)",
+     "lat": 41.79542,
+     "lon": -87.63116,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40910",
+     "stop_id": "30178",
+     "name": "63rd",
+     "lat": 41.78054,
+     "lon": -87.63095,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40990",
+     "stop_id": "30192",
+     "name": "69th",
+     "lat": 41.76837,
+     "lon": -87.62572,
+     "secs_to_next": 180
+    },
+    {
+     "station_id": "40240",
+     "stop_id": "30047",
+     "name": "79th",
+     "lat": 41.75042,
+     "lon": -87.62511,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41430",
+     "stop_id": "30276",
+     "name": "87th",
+     "lat": 41.73537,
+     "lon": -87.62472,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40450",
+     "stop_id": "30089",
+     "name": "95th/Dan Ryan",
+     "lat": 41.72238,
+     "lon": -87.62434,
+     "secs_to_next": null
+    }
+   ]
+  },
+  {
+   "route": "Red",
+   "tr_dr": "1",
+   "destination_name": "Howard",
+   "destination_station_id": "40900",
+   "stations": [
+    {
+     "station_id": "40450",
+     "stop_id": "30088",
+     "name": "95th/Dan Ryan",
+     "lat": 41.72238,
+     "lon": -87.62434,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41430",
+     "stop_id": "30275",
+     "name": "87th",
+     "lat": 41.73537,
+     "lon": -87.62472,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40240",
+     "stop_id": "30046",
+     "name": "79th",
+     "lat": 41.75042,
+     "lon": -87.62511,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40990",
+     "stop_id": "30191",
+     "name": "69th",
+     "lat": 41.76837,
+     "lon": -87.62572,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40910",
+     "stop_id": "30177",
+     "name": "63rd",
+     "lat": 41.78054,
+     "lon": -87.63095,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "41170",
+     "stop_id": "30223",
+     "name": "Garfield (Red)",
+     "lat": 41.79542,
+     "lon": -87.63116,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41230",
+     "stop_id": "30237",
+     "name": "47th (Red)",
+     "lat": 41.81032,
+     "lon": -87.63094,
+     "secs_to_next": 180
+    },
+    {
+     "station_id": "40190",
+     "stop_id": "30036",
+     "name": "Sox-35th",
+     "lat": 41.83119,
+     "lon": -87.63064,
+     "secs_to_next": 210
+    },
+    {
+     "station_id": "41000",
+     "stop_id": "30193",
+     "name": "Cermak-Chinatown",
+     "lat": 41.85321,
+     "lon": -87.63097,
+     "secs_to_next": 195
+    },
+    {
+     "station_id": "41400",
+     "stop_id": "30269",
+     "name": "Roosevelt",
+     "lat": 41.86737,
+     "lon": -87.6274,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "41490",
+     "stop_id": "30285",
+     "name": "Harrison",
+     "lat": 41.87404,
+     "lon": -87.62748,
+     "secs_to_next": 30
+    },
+    {
+     "station_id": "40560",
+     "stop_id": "30109",
+     "name": "Jackson (Red)",
+     "lat": 41.87815,
+     "lon": -87.6276,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "41090",
+     "stop_id": "30211",
+     "name": "Monroe (Red)",
+     "lat": 41.88074,
+     "lon": -87.6277,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "41660",
+     "stop_id": "30289",
+     "name": "Lake (Subway)",
+     "lat": 41.88481,
+     "lon": -87.62781,
+     "secs_to_next": 105
+    },
+    {
+     "station_id": "40330",
+     "stop_id": "30064",
+     "name": "Grand (Red)",
+     "lat": 41.89167,
+     "lon": -87.62802,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41450",
+     "stop_id": "30279",
+     "name": "Chicago (Red)",
+     "lat": 41.89667,
+     "lon": -87.62818,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40630",
+     "stop_id": "30121",
+     "name": "Clark/Division",
+     "lat": 41.90392,
+     "lon": -87.63141,
+     "secs_to_next": 180
+    },
+    {
+     "station_id": "40650",
+     "stop_id": "30125",
+     "name": "North/Clybourn",
+     "lat": 41.91065,
+     "lon": -87.64918,
+     "secs_to_next": 210
+    },
+    {
+     "station_id": "41220",
+     "stop_id": "30233",
+     "name": "Fullerton",
+     "lat": 41.92505,
+     "lon": -87.65287,
+     "secs_to_next": 240
+    },
+    {
+     "station_id": "41320",
+     "stop_id": "30255",
+     "name": "Belmont (Red/Brown/Purple)",
+     "lat": 41.93975,
+     "lon": -87.65338,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41420",
+     "stop_id": "30273",
+     "name": "Addison (Red)",
+     "lat": 41.94743,
+     "lon": -87.65363,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40080",
+     "stop_id": "30016",
+     "name": "Sheridan",
+     "lat": 41.95378,
+     "lon": -87.65493,
+     "secs_to_next": 180
+    },
+    {
+     "station_id": "40540",
+     "stop_id": "30105",
+     "name": "Wilson",
+     "lat": 41.96427,
+     "lon": -87.65759,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "40770",
+     "stop_id": "30149",
+     "name": "Lawrence",
+     "lat": 41.96914,
+     "lon": -87.65849,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "41200",
+     "stop_id": "30229",
+     "name": "Argyle",
+     "lat": 41.97345,
+     "lon": -87.65853,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40340",
+     "stop_id": "30066",
+     "name": "Berwyn",
+     "lat": 41.97798,
+     "lon": -87.65867,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41380",
+     "stop_id": "30267",
+     "name": "Bryn Mawr",
+     "lat": 41.9835,
+     "lon": -87.65884,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40880",
+     "stop_id": "30169",
+     "name": "Thorndale",
+     "lat": 41.99026,
+     "lon": -87.65908,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "40760",
+     "stop_id": "30147",
+     "name": "Granville",
+     "lat": 41.99366,
+     "lon": -87.6592,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41300",
+     "stop_id": "30251",
+     "name": "Loyola",
+     "lat": 42.00107,
+     "lon": -87.66106,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40100",
+     "stop_id": "30020",
+     "name": "Morse",
+     "lat": 42.00836,
+     "lon": -87.66591,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41190",
+     "stop_id": "30227",
+     "name": "Jarvis",
+     "lat": 42.01588,
+     "lon": -87.66909,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "40900",
+     "stop_id": "30173",
+     "name": "Howard",
+     "lat": 42.01906,
+     "lon": -87.67289,
+     "secs_to_next": null
+    }
+   ]
+  },
+  {
+   "route": "Blue",
+   "tr_dr": "5",
+   "destination_name": "Forest Park",
+   "destination_station_id": "40390",
+   "stations": [
+    {
+     "station_id": "40890",
+     "stop_id": "30172",
+     "name": "O'Hare",
+     "lat": 41.97767,
+     "lon": -87.90422,
+     "secs_to_next": 300
+    },
+    {
+     "station_id": "40820",
+     "stop_id": "30160",
+     "name": "Rosemont",
+     "lat": 41.98351,
+     "lon": -87.85939,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40230",
+     "stop_id": "30045",
+     "name": "Cumberland",
+     "lat": 41.98425,
+     "lon": -87.83803,
+     "secs_to_next": 240
+    },
+    {
+     "station_id": "40750",
+     "stop_id": "30146",
+     "name": "Harlem (Blue - O'Hare Branch)",
+     "lat": 41.98227,
+     "lon": -87.8089,
+     "secs_to_next": 300
+    },
+    {
+     "station_id": "41280",
+     "stop_id": "30248",
+     "name": "Jefferson Park Transit Center",
+     "lat": 41.97063,
+     "lon": -87.76089,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41330",
+     "stop_id": "30260",
+     "name": "Montrose (Blue)",
+     "lat": 41.96154,
+     "lon": -87.74357,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40550",
+     "stop_id": "30108",
+     "name": "Irving Park (Blue)",
+     "lat": 41.95293,
+     "lon": -87.72923,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41240",
+     "stop_id": "30240",
+     "name": "Addison (Blue)",
+     "lat": 41.94738,
+     "lon": -87.71906,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40060",
+     "stop_id": "30013",
+     "name": "Belmont (Blue)",
+     "lat": 41.93813,
+     "lon": -87.71236,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "41020",
+     "stop_id": "30198",
+     "name": "Logan Square",
+     "lat": 41.92973,
+     "lon": -87.70854,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40570",
+     "stop_id": "30112",
+     "name": "California (Blue)",
+     "lat": 41.92194,
+     "lon": -87.69689,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40670",
+     "stop_id": "30130",
+     "name": "Western (Blue - O'Hare Branch)",
+     "lat": 41.91616,
+     "lon": -87.68736,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40590",
+     "stop_id": "30116",
+     "name": "Damen (Blue)",
+     "lat": 41.90974,
+     "lon": -87.67744,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40320",
+     "stop_id": "30063",
+     "name": "Division",
+     "lat": 41.90335,
+     "lon": -87.6665,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41410",
+     "stop_id": "30272",
+     "name": "Chicago (Blue)",
+     "lat": 41.89608,
+     "lon": -87.65521,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40490",
+     "stop_id": "30096",
+     "name": "Grand (Blue)",
+     "lat": 41.89119,
+     "lon": -87.64758,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40380",
+     "stop_id": "30374",
+     "name": "Clark/Lake",
+     "lat": 41.88574,
+     "lon": -87.63089,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40370",
+     "stop_id": "30073",
+     "name": "Washington",
+     "lat": 41.88316,
+     "lon": -87.62944,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "40790",
+     "stop_id": "30154",
+     "name": "Monroe (Blue)",
+     "lat": 41.8807,
+     "lon": -87.62938,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "40070",
+     "stop_id": "30015",
+     "name": "Jackson (Blue)",
+     "lat": 41.87818,
+     "lon": -87.6293,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41340",
+     "stop_id": "30262",
+     "name": "LaSalle",
+     "lat": 41.87557,
+     "lon": -87.63172,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "40430",
+     "stop_id": "30085",
+     "name": "Clinton (Blue)",
+     "lat": 41.87554,
+     "lon": -87.64098,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40350",
+     "stop_id": "30069",
+     "name": "UIC-Halsted",
+     "lat": 41.87547,
+     "lon": -87.64971,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40470",
+     "stop_id": "30093",
+     "name": "Racine",
+     "lat": 41.87592,
+     "lon": -87.65946,
+     "secs_to_next": 180
+    },
+    {
+     "station_id": "40810",
+     "stop_id": "30158",
+     "name": "Illinois Medical District",
+     "lat": 41.87571,
+     "lon": -87.67393,
+     "secs_to_next": 180
+    },
+    {
+     "station_id": "40220",
+     "stop_id": "30043",
+     "name": "Western (Blue - Forest Park Branch)",
+     "lat": 41.87548,
+     "lon": -87.68844,
+     "secs_to_next": 270
+    },
+    {
+     "station_id": "40250",
+     "stop_id": "30049",
+     "name": "Kedzie-Homan",
+     "lat": 41.87434,
+     "lon": -87.70604,
+     "secs_to_next": 210
+    },
+    {
+     "station_id": "40920",
+     "stop_id": "30180",
+     "name": "Pulaski (Blue)",
+     "lat": 41.8738,
+     "lon": -87.72566,
+     "secs_to_next": 210
+    },
+    {
+     "station_id": "40970",
+     "stop_id": "30188",
+     "name": "Cicero (Blue)",
+     "lat": 41.87157,
+     "lon": -87.74515,
+     "secs_to_next": 330
+    },
+    {
+     "station_id": "40010",
+     "stop_id": "30002",
+     "name": "Austin (Blue)",
+     "lat": 41.87085,
+     "lon": -87.77681,
+     "secs_to_next": 180
+    },
+    {
+     "station_id": "40180",
+     "stop_id": "30035",
+     "name": "Oak Park (Blue)",
+     "lat": 41.87211,
+     "lon": -87.7916,
+     "secs_to_next": 240
+    },
+    {
+     "station_id": "40980",
+     "stop_id": "30190",
+     "name": "Harlem (Blue - Forest Park Branch)",
+     "lat": 41.87349,
+     "lon": -87.80696,
+     "secs_to_next": 180
+    },
+    {
+     "station_id": "40390",
+     "stop_id": "30077",
+     "name": "Forest Park",
+     "lat": 41.87426,
+     "lon": -87.81732,
+     "secs_to_next": null
+    }
+   ]
+  },
+  {
+   "route": "Blue",
+   "tr_dr": "1",
+   "destination_name": "O'Hare",
+   "destination_station_id": "40890",
+   "stations": [
+    {
+     "station_id": "40390",
+     "stop_id": "30076",
+     "name": "Forest Park",
+     "lat": 41.87426,
+     "lon": -87.81732,
+     "secs_to_next": 180
+    },
+    {
+     "station_id": "40980",
+     "stop_id": "30189",
+     "name": "Harlem (Blue - Forest Park Branch)",
+     "lat": 41.87349,
+     "lon": -87.80696,
+     "secs_to_next": 180
+    },
+    {
+     "station_id": "40180",
+     "stop_id": "30034",
+     "name": "Oak Park (Blue)",
+     "lat": 41.87211,
+     "lon": -87.7916,
+     "secs_to_next": 210
+    },
+    {
+     "station_id": "40010",
+     "stop_id": "30001",
+     "name": "Austin (Blue)",
+     "lat": 41.87085,
+     "lon": -87.77681,
+     "secs_to_next": 300
+    },
+    {
+     "station_id": "40970",
+     "stop_id": "30187",
+     "name": "Cicero (Blue)",
+     "lat": 41.87157,
+     "lon": -87.74515,
+     "secs_to_next": 210
+    },
+    {
+     "station_id": "40920",
+     "stop_id": "30179",
+     "name": "Pulaski (Blue)",
+     "lat": 41.8738,
+     "lon": -87.72566,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40250",
+     "stop_id": "30048",
+     "name": "Kedzie-Homan",
+     "lat": 41.87434,
+     "lon": -87.70604,
+     "secs_to_next": 270
+    },
+    {
+     "station_id": "40220",
+     "stop_id": "30042",
+     "name": "Western (Blue - Forest Park Branch)",
+     "lat": 41.87548,
+     "lon": -87.68844,
+     "secs_to_next": 210
+    },
+    {
+     "station_id": "40810",
+     "stop_id": "30157",
+     "name": "Illinois Medical District",
+     "lat": 41.87571,
+     "lon": -87.67393,
+     "secs_to_next": 180
+    },
+    {
+     "station_id": "40470",
+     "stop_id": "30092",
+     "name": "Racine",
+     "lat": 41.87592,
+     "lon": -87.65946,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40350",
+     "stop_id": "30068",
+     "name": "UIC-Halsted",
+     "lat": 41.87547,
+     "lon": -87.64971,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40430",
+     "stop_id": "30084",
+     "name": "Clinton (Blue)",
+     "lat": 41.87554,
+     "lon": -87.64098,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41340",
+     "stop_id": "30261",
+     "name": "LaSalle",
+     "lat": 41.87557,
+     "lon": -87.63172,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40070",
+     "stop_id": "30014",
+     "name": "Jackson (Blue)",
+     "lat": 41.87818,
+     "lon": -87.6293,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "40790",
+     "stop_id": "30153",
+     "name": "Monroe (Blue)",
+     "lat": 41.8807,
+     "lon": -87.62938,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "40370",
+     "stop_id": "30072",
+     "name": "Washington",
+     "lat": 41.88316,
+     "lon": -87.62944,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40380",
+     "stop_id": "30375",
+     "name": "Clark/Lake",
+     "lat": 41.88574,
+     "lon": -87.63089,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40490",
+     "stop_id": "30095",
+     "name": "Grand (Blue)",
+     "lat": 41.89119,
+     "lon": -87.64758,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "41410",
+     "stop_id": "30271",
+     "name": "Chicago (Blue)",
+     "lat": 41.89608,
+     "lon": -87.65521,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40320",
+     "stop_id": "30062",
+     "name": "Division",
+     "lat": 41.90335,
+     "lon": -87.6665,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40590",
+     "stop_id": "30115",
+     "name": "Damen (Blue)",
+     "lat": 41.90974,
+     "lon": -87.67744,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40670",
+     "stop_id": "30129",
+     "name": "Western (Blue - O'Hare Branch)",
+     "lat": 41.91616,
+     "lon": -87.68736,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40570",
+     "stop_id": "30111",
+     "name": "California (Blue)",
+     "lat": 41.92194,
+     "lon": -87.69689,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41020",
+     "stop_id": "30197",
+     "name": "Logan Square",
+     "lat": 41.92973,
+     "lon": -87.70854,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40060",
+     "stop_id": "30012",
+     "name": "Belmont (Blue)",
+     "lat": 41.93813,
+     "lon": -87.71236,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41240",
+     "stop_id": "30239",
+     "name": "Addison (Blue)",
+     "lat": 41.94738,
+     "lon": -87.71906,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40550",
+     "stop_id": "30107",
+     "name": "Irving Park (Blue)",
+     "lat": 41.95293,
+     "lon": -87.72923,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "41330",
+     "stop_id": "30259",
+     "name": "Montrose (Blue)",
+     "lat": 41.96154,
+     "lon": -87.74357,
+     "secs_to_next": 180
+    },
+    {
+     "station_id": "41280",
+     "stop_id": "30247",
+     "name": "Jefferson Park Transit Center",
+     "lat": 41.97063,
+     "lon": -87.76089,
+     "secs_to_next": 240
+    },
+    {
+     "station_id": "40750",
+     "stop_id": "30145",
+     "name": "Harlem (Blue - O'Hare Branch)",
+     "lat": 41.98227,
+     "lon": -87.8089,
+     "secs_to_next": 210
+    },
+    {
+     "station_id": "40230",
+     "stop_id": "30044",
+     "name": "Cumberland",
+     "lat": 41.98425,
+     "lon": -87.83803,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40820",
+     "stop_id": "30159",
+     "name": "Rosemont",
+     "lat": 41.98351,
+     "lon": -87.85939,
+     "secs_to_next": 360
+    },
+    {
+     "station_id": "40890",
+     "stop_id": "30171",
+     "name": "O'Hare",
+     "lat": 41.97767,
+     "lon": -87.90422,
+     "secs_to_next": null
+    }
+   ]
+  },
+  {
+   "route": "Brn",
+   "tr_dr": "5",
+   "destination_name": "Loop",
+   "destination_station_id": "40850",
+   "stations": [
+    {
+     "station_id": "41290",
+     "stop_id": "30250",
+     "name": "Kimball",
+     "lat": 41.9679,
+     "lon": -87.71307,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41180",
+     "stop_id": "30226",
+     "name": "Kedzie (Brown)",
+     "lat": 41.966,
+     "lon": -87.70882,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40870",
+     "stop_id": "30168",
+     "name": "Francisco",
+     "lat": 41.96605,
+     "lon": -87.70164,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41010",
+     "stop_id": "30196",
+     "name": "Rockwell",
+     "lat": 41.96612,
+     "lon": -87.6941,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41480",
+     "stop_id": "30284",
+     "name": "Western (Brown)",
+     "lat": 41.96616,
+     "lon": -87.6885,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40090",
+     "stop_id": "30019",
+     "name": "Damen (Brown)",
+     "lat": 41.96629,
+     "lon": -87.67864,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41500",
+     "stop_id": "30288",
+     "name": "Montrose (Brown)",
+     "lat": 41.96176,
+     "lon": -87.67505,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41460",
+     "stop_id": "30282",
+     "name": "Irving Park (Brown)",
+     "lat": 41.95452,
+     "lon": -87.67487,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "41440",
+     "stop_id": "30278",
+     "name": "Addison (Brown)",
+     "lat": 41.94703,
+     "lon": -87.67464,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "41310",
+     "stop_id": "30254",
+     "name": "Paulina",
+     "lat": 41.94362,
+     "lon": -87.67091,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "40360",
+     "stop_id": "30071",
+     "name": "Southport",
+     "lat": 41.94374,
+     "lon": -87.66362,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41320",
+     "stop_id": "30258",
+     "name": "Belmont (Red/Brown/Purple)",
+     "lat": 41.93975,
+     "lon": -87.65338,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "41210",
+     "stop_id": "30232",
+     "name": "Wellington (Brown/Purple)",
+     "lat": 41.93603,
+     "lon": -87.65327,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40530",
+     "stop_id": "30104",
+     "name": "Diversey (Brown/Purple)",
+     "lat": 41.93273,
+     "lon": -87.65313,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41220",
+     "stop_id": "30236",
+     "name": "Fullerton",
+     "lat": 41.92505,
+     "lon": -87.65287,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40660",
+     "stop_id": "30128",
+     "name": "Armitage (Brown/Purple)",
+     "lat": 41.91822,
+     "lon": -87.65264,
+     "secs_to_next": 210
+    },
+    {
+     "station_id": "40800",
+     "stop_id": "30156",
+     "name": "Sedgwick (Brown/Purple)",
+     "lat": 41.91041,
+     "lon": -87.6393,
+     "secs_to_next": 240
+    },
+    {
+     "station_id": "40710",
+     "stop_id": "30138",
+     "name": "Chicago (Brown/Purple)",
+     "lat": 41.89681,
+     "lon": -87.63592,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40460",
+     "stop_id": "30091",
+     "name": "Merchandise Mart (Brown/Purple)",
+     "lat": 41.88897,
+     "lon": -87.63392,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40730",
+     "stop_id": "30142",
+     "name": "Washington/Wells",
+     "lat": 41.88269,
+     "lon": -87.63378,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "40040",
+     "stop_id": "30008",
+     "name": "Quincy",
+     "lat": 41.87872,
+     "lon": -87.63374,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40160",
+     "stop_id": "30030",
+     "name": "LaSalle/Van Buren",
+     "lat": 41.8768,
+     "lon": -87.63174,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "40850",
+     "stop_id": "30165",
+     "name": "Harold Washington Library-State/Van Buren",
+     "lat": 41.87686,
+     "lon": -87.6282,
+     "secs_to_next": null
+    }
+   ]
+  },
+  {
+   "route": "Brn",
+   "tr_dr": "1",
+   "destination_name": "Kimball",
+   "destination_station_id": "41290",
+   "stations": [
+    {
+     "station_id": "40850",
+     "stop_id": "30165",
+     "name": "Harold Washington Library-State/Van Buren",
+     "lat": 41.87686,
+     "lon": -87.6282,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40680",
+     "stop_id": "30131",
+     "name": "Adams/Wabash",
+     "lat": 41.87951,
+     "lon": -87.62604,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "41700",
+     "stop_id": "30383",
+     "name": "Washington/Wabash",
+     "lat": 41.88322,
+     "lon": -87.62619,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40380",
+     "stop_id": "30075",
+     "name": "Clark/Lake",
+     "lat": 41.88574,
+     "lon": -87.63089,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40460",
+     "stop_id": "30090",
+     "name": "Merchandise Mart (Brown/Purple)",
+     "lat": 41.88897,
+     "lon": -87.63392,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40710",
+     "stop_id": "30137",
+     "name": "Chicago (Brown/Purple)",
+     "lat": 41.89681,
+     "lon": -87.63592,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40800",
+     "stop_id": "30155",
+     "name": "Sedgwick (Brown/Purple)",
+     "lat": 41.91041,
+     "lon": -87.6393,
+     "secs_to_next": 300
+    },
+    {
+     "station_id": "40660",
+     "stop_id": "30127",
+     "name": "Armitage (Brown/Purple)",
+     "lat": 41.91822,
+     "lon": -87.65264,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41220",
+     "stop_id": "30235",
+     "name": "Fullerton",
+     "lat": 41.92505,
+     "lon": -87.65287,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40530",
+     "stop_id": "30103",
+     "name": "Diversey (Brown/Purple)",
+     "lat": 41.93273,
+     "lon": -87.65313,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "41210",
+     "stop_id": "30231",
+     "name": "Wellington (Brown/Purple)",
+     "lat": 41.93603,
+     "lon": -87.65327,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41320",
+     "stop_id": "30257",
+     "name": "Belmont (Red/Brown/Purple)",
+     "lat": 41.93975,
+     "lon": -87.65338,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40360",
+     "stop_id": "30070",
+     "name": "Southport",
+     "lat": 41.94374,
+     "lon": -87.66362,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41310",
+     "stop_id": "30253",
+     "name": "Paulina",
+     "lat": 41.94362,
+     "lon": -87.67091,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41440",
+     "stop_id": "30277",
+     "name": "Addison (Brown)",
+     "lat": 41.94703,
+     "lon": -87.67464,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "41460",
+     "stop_id": "30281",
+     "name": "Irving Park (Brown)",
+     "lat": 41.95452,
+     "lon": -87.67487,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41500",
+     "stop_id": "30287",
+     "name": "Montrose (Brown)",
+     "lat": 41.96176,
+     "lon": -87.67505,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40090",
+     "stop_id": "30018",
+     "name": "Damen (Brown)",
+     "lat": 41.96629,
+     "lon": -87.67864,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41480",
+     "stop_id": "30283",
+     "name": "Western (Brown)",
+     "lat": 41.96616,
+     "lon": -87.6885,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41010",
+     "stop_id": "30195",
+     "name": "Rockwell",
+     "lat": 41.96612,
+     "lon": -87.6941,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40870",
+     "stop_id": "30167",
+     "name": "Francisco",
+     "lat": 41.96605,
+     "lon": -87.70164,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41180",
+     "stop_id": "30225",
+     "name": "Kedzie (Brown)",
+     "lat": 41.966,
+     "lon": -87.70882,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41290",
+     "stop_id": "30249",
+     "name": "Kimball",
+     "lat": 41.9679,
+     "lon": -87.71307,
+     "secs_to_next": null
+    }
+   ]
+  },
+  {
+   "route": "G",
+   "tr_dr": "5",
+   "destination_name": "Cottage Grove",
+   "destination_station_id": "40720",
+   "stations": [
+    {
+     "station_id": "40020",
+     "stop_id": "30003",
+     "name": "Harlem/Lake",
+     "lat": 41.88685,
+     "lon": -87.80318,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41350",
+     "stop_id": "30263",
+     "name": "Oak Park (Green)",
+     "lat": 41.88699,
+     "lon": -87.79378,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40610",
+     "stop_id": "30119",
+     "name": "Ridgeland",
+     "lat": 41.88716,
+     "lon": -87.78366,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41260",
+     "stop_id": "30243",
+     "name": "Austin (Green)",
+     "lat": 41.88729,
+     "lon": -87.77414,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40280",
+     "stop_id": "30054",
+     "name": "Central (Green)",
+     "lat": 41.88739,
+     "lon": -87.76565,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40700",
+     "stop_id": "30135",
+     "name": "Laramie",
+     "lat": 41.88716,
+     "lon": -87.75499,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40480",
+     "stop_id": "30094",
+     "name": "Cicero (Green)",
+     "lat": 41.88652,
+     "lon": -87.7447,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40030",
+     "stop_id": "30005",
+     "name": "Pulaski (Green)",
+     "lat": 41.88541,
+     "lon": -87.7254,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41670",
+     "stop_id": "30291",
+     "name": "Conservatory-Central Park Drive",
+     "lat": 41.8849,
+     "lon": -87.71652,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41070",
+     "stop_id": "30207",
+     "name": "Kedzie (Green)",
+     "lat": 41.88432,
+     "lon": -87.70615,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "41360",
+     "stop_id": "30265",
+     "name": "California (Green)",
+     "lat": 41.88422,
+     "lon": -87.69623,
+     "secs_to_next": 180
+    },
+    {
+     "station_id": "41710",
+     "stop_id": "30387",
+     "name": "Damen (Green)",
+     "lat": 41.88497,
+     "lon": -87.67689,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40170",
+     "stop_id": "30032",
+     "name": "Ashland (Green/Pink)",
+     "lat": 41.88527,
+     "lon": -87.66697,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41510",
+     "stop_id": "30295",
+     "name": "Morgan (Green/Pink)",
+     "lat": 41.88558,
+     "lon": -87.65213,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41160",
+     "stop_id": "30221",
+     "name": "Clinton (Green/Pink)",
+     "lat": 41.88568,
+     "lon": -87.64178,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40380",
+     "stop_id": "30074",
+     "name": "Clark/Lake",
+     "lat": 41.88574,
+     "lon": -87.63089,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "41700",
+     "stop_id": "30384",
+     "name": "Washington/Wabash",
+     "lat": 41.88322,
+     "lon": -87.62619,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40680",
+     "stop_id": "30132",
+     "name": "Adams/Wabash",
+     "lat": 41.87951,
+     "lon": -87.62604,
+     "secs_to_next": 210
+    },
+    {
+     "station_id": "41400",
+     "stop_id": "30081",
+     "name": "Roosevelt",
+     "lat": 41.8674,
+     "lon": -87.62659,
+     "secs_to_next": 195
+    },
+    {
+     "station_id": "41690",
+     "stop_id": "30382",
+     "name": "Cermak-McCormick Place",
+     "lat": 41.85312,
+     "lon": -87.6264,
+     "secs_to_next": 240
+    },
+    {
+     "station_id": "41120",
+     "stop_id": "30214",
+     "name": "35th-Bronzeville-IIT",
+     "lat": 41.83168,
+     "lon": -87.62583,
+     "secs_to_next": 180
+    },
+    {
+     "station_id": "40300",
+     "stop_id": "30059",
+     "name": "Indiana",
+     "lat": 41.82173,
+     "lon": -87.62137,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41270",
+     "stop_id": "30246",
+     "name": "43rd",
+     "lat": 41.81646,
+     "lon": -87.61902,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41080",
+     "stop_id": "30210",
+     "name": "47th (Green)",
+     "lat": 41.80921,
+     "lon": -87.61883,
+     "secs_to_next": 105
+    },
+    {
+     "station_id": "40130",
+     "stop_id": "30025",
+     "name": "51st",
+     "lat": 41.80209,
+     "lon": -87.61849,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40510",
+     "stop_id": "30100",
+     "name": "Garfield (Green)",
+     "lat": 41.79517,
+     "lon": -87.61833,
+     "secs_to_next": 240
+    },
+    {
+     "station_id": "41140",
+     "stop_id": "30217",
+     "name": "King Drive",
+     "lat": 41.78013,
+     "lon": -87.61555,
+     "secs_to_next": 105
+    },
+    {
+     "station_id": "40720",
+     "stop_id": "30139",
+     "name": "Cottage Grove",
+     "lat": 41.78031,
+     "lon": -87.60586,
+     "secs_to_next": null
+    }
+   ]
+  },
+  {
+   "route": "G",
+   "tr_dr": "1",
+   "destination_name": "Harlem/Lake",
+   "destination_station_id": "40020",
+   "stations": [
+    {
+     "station_id": "40290",
+     "stop_id": "30056",
+     "name": "Ashland/63rd",
+     "lat": 41.77886,
+     "lon": -87.66377,
+     "secs_to_next": 240
+    },
+    {
+     "station_id": "40940",
+     "stop_id": "30183",
+     "name": "Halsted (Green)",
+     "lat": 41.77894,
+     "lon": -87.64424,
+     "secs_to_next": 390
+    },
+    {
+     "station_id": "40510",
+     "stop_id": "30099",
+     "name": "Garfield (Green)",
+     "lat": 41.79517,
+     "lon": -87.61833,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40130",
+     "stop_id": "30024",
+     "name": "51st",
+     "lat": 41.80209,
+     "lon": -87.61849,
+     "secs_to_next": 105
+    },
+    {
+     "station_id": "41080",
+     "stop_id": "30209",
+     "name": "47th (Green)",
+     "lat": 41.80921,
+     "lon": -87.61883,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41270",
+     "stop_id": "30245",
+     "name": "43rd",
+     "lat": 41.81646,
+     "lon": -87.61902,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40300",
+     "stop_id": "30058",
+     "name": "Indiana",
+     "lat": 41.82173,
+     "lon": -87.62137,
+     "secs_to_next": 195
+    },
+    {
+     "station_id": "41120",
+     "stop_id": "30213",
+     "name": "35th-Bronzeville-IIT",
+     "lat": 41.83168,
+     "lon": -87.62583,
+     "secs_to_next": 210
+    },
+    {
+     "station_id": "41690",
+     "stop_id": "30381",
+     "name": "Cermak-McCormick Place",
+     "lat": 41.85312,
+     "lon": -87.6264,
+     "secs_to_next": 210
+    },
+    {
+     "station_id": "41400",
+     "stop_id": "30080",
+     "name": "Roosevelt",
+     "lat": 41.8674,
+     "lon": -87.62659,
+     "secs_to_next": 210
+    },
+    {
+     "station_id": "40680",
+     "stop_id": "30131",
+     "name": "Adams/Wabash",
+     "lat": 41.87951,
+     "lon": -87.62604,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "41700",
+     "stop_id": "30383",
+     "name": "Washington/Wabash",
+     "lat": 41.88322,
+     "lon": -87.62619,
+     "secs_to_next": 180
+    },
+    {
+     "station_id": "40380",
+     "stop_id": "30075",
+     "name": "Clark/Lake",
+     "lat": 41.88574,
+     "lon": -87.63089,
+     "secs_to_next": 180
+    },
+    {
+     "station_id": "41160",
+     "stop_id": "30222",
+     "name": "Clinton (Green/Pink)",
+     "lat": 41.88568,
+     "lon": -87.64178,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41510",
+     "stop_id": "30296",
+     "name": "Morgan (Green/Pink)",
+     "lat": 41.88558,
+     "lon": -87.65213,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40170",
+     "stop_id": "30033",
+     "name": "Ashland (Green/Pink)",
+     "lat": 41.88527,
+     "lon": -87.66697,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41710",
+     "stop_id": "30388",
+     "name": "Damen (Green)",
+     "lat": 41.88497,
+     "lon": -87.67689,
+     "secs_to_next": 135
+    },
+    {
+     "station_id": "41360",
+     "stop_id": "30266",
+     "name": "California (Green)",
+     "lat": 41.88422,
+     "lon": -87.69623,
+     "secs_to_next": 105
+    },
+    {
+     "station_id": "41070",
+     "stop_id": "30208",
+     "name": "Kedzie (Green)",
+     "lat": 41.88432,
+     "lon": -87.70615,
+     "secs_to_next": 105
+    },
+    {
+     "station_id": "41670",
+     "stop_id": "30292",
+     "name": "Conservatory-Central Park Drive",
+     "lat": 41.8849,
+     "lon": -87.71652,
+     "secs_to_next": 105
+    },
+    {
+     "station_id": "40030",
+     "stop_id": "30006",
+     "name": "Pulaski (Green)",
+     "lat": 41.88541,
+     "lon": -87.7254,
+     "secs_to_next": 210
+    },
+    {
+     "station_id": "40480",
+     "stop_id": "30009",
+     "name": "Cicero (Green)",
+     "lat": 41.88652,
+     "lon": -87.7447,
+     "secs_to_next": 75
+    },
+    {
+     "station_id": "40700",
+     "stop_id": "30136",
+     "name": "Laramie",
+     "lat": 41.88716,
+     "lon": -87.75499,
+     "secs_to_next": 75
+    },
+    {
+     "station_id": "40280",
+     "stop_id": "30055",
+     "name": "Central (Green)",
+     "lat": 41.88739,
+     "lon": -87.76565,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41260",
+     "stop_id": "30244",
+     "name": "Austin (Green)",
+     "lat": 41.88729,
+     "lon": -87.77414,
+     "secs_to_next": 75
+    },
+    {
+     "station_id": "40610",
+     "stop_id": "30120",
+     "name": "Ridgeland",
+     "lat": 41.88716,
+     "lon": -87.78366,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "41350",
+     "stop_id": "30264",
+     "name": "Oak Park (Green)",
+     "lat": 41.88699,
+     "lon": -87.79378,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40020",
+     "stop_id": "30004",
+     "name": "Harlem/Lake",
+     "lat": 41.88685,
+     "lon": -87.80318,
+     "secs_to_next": null
+    }
+   ]
+  },
+  {
+   "route": "Org",
+   "tr_dr": "1",
+   "destination_name": "Loop",
+   "destination_station_id": "41700",
+   "stations": [
+    {
+     "station_id": "40930",
+     "stop_id": "30181",
+     "name": "Midway",
+     "lat": 41.78661,
+     "lon": -87.73788,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40960",
+     "stop_id": "30185",
+     "name": "Pulaski (Orange)",
+     "lat": 41.79976,
+     "lon": -87.72449,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "41150",
+     "stop_id": "30219",
+     "name": "Kedzie (Orange)",
+     "lat": 41.80424,
+     "lon": -87.70441,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40310",
+     "stop_id": "30060",
+     "name": "Western (Orange)",
+     "lat": 41.80455,
+     "lon": -87.68402,
+     "secs_to_next": 270
+    },
+    {
+     "station_id": "40120",
+     "stop_id": "30022",
+     "name": "35th/Archer",
+     "lat": 41.82935,
+     "lon": -87.68062,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "41060",
+     "stop_id": "30205",
+     "name": "Ashland (Orange)",
+     "lat": 41.83923,
+     "lon": -87.66532,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41130",
+     "stop_id": "30215",
+     "name": "Halsted (Orange)",
+     "lat": 41.84678,
+     "lon": -87.64809,
+     "secs_to_next": 330
+    },
+    {
+     "station_id": "41400",
+     "stop_id": "30080",
+     "name": "Roosevelt",
+     "lat": 41.8674,
+     "lon": -87.62659,
+     "secs_to_next": 210
+    },
+    {
+     "station_id": "40850",
+     "stop_id": "30166",
+     "name": "Harold Washington Library-State/Van Buren",
+     "lat": 41.87686,
+     "lon": -87.6282,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "40160",
+     "stop_id": "30031",
+     "name": "LaSalle/Van Buren",
+     "lat": 41.8768,
+     "lon": -87.63174,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40040",
+     "stop_id": "30007",
+     "name": "Quincy",
+     "lat": 41.87872,
+     "lon": -87.63374,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40730",
+     "stop_id": "30141",
+     "name": "Washington/Wells",
+     "lat": 41.88269,
+     "lon": -87.63378,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40380",
+     "stop_id": "30074",
+     "name": "Clark/Lake",
+     "lat": 41.88574,
+     "lon": -87.63089,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "41700",
+     "stop_id": "30384",
+     "name": "Washington/Wabash",
+     "lat": 41.88322,
+     "lon": -87.62619,
+     "secs_to_next": null
+    }
+   ]
+  },
+  {
+   "route": "Org",
+   "tr_dr": "5",
+   "destination_name": "Midway",
+   "destination_station_id": "40930",
+   "stations": [
+    {
+     "station_id": "41700",
+     "stop_id": "30384",
+     "name": "Washington/Wabash",
+     "lat": 41.88322,
+     "lon": -87.62619,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40680",
+     "stop_id": "30132",
+     "name": "Adams/Wabash",
+     "lat": 41.87951,
+     "lon": -87.62604,
+     "secs_to_next": 210
+    },
+    {
+     "station_id": "41400",
+     "stop_id": "30081",
+     "name": "Roosevelt",
+     "lat": 41.8674,
+     "lon": -87.62659,
+     "secs_to_next": 270
+    },
+    {
+     "station_id": "41130",
+     "stop_id": "30216",
+     "name": "Halsted (Orange)",
+     "lat": 41.84678,
+     "lon": -87.64809,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41060",
+     "stop_id": "30206",
+     "name": "Ashland (Orange)",
+     "lat": 41.83923,
+     "lon": -87.66532,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40120",
+     "stop_id": "30023",
+     "name": "35th/Archer",
+     "lat": 41.82935,
+     "lon": -87.68062,
+     "secs_to_next": 270
+    },
+    {
+     "station_id": "40310",
+     "stop_id": "30061",
+     "name": "Western (Orange)",
+     "lat": 41.80455,
+     "lon": -87.68402,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41150",
+     "stop_id": "30220",
+     "name": "Kedzie (Orange)",
+     "lat": 41.80424,
+     "lon": -87.70441,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40960",
+     "stop_id": "30186",
+     "name": "Pulaski (Orange)",
+     "lat": 41.79976,
+     "lon": -87.72449,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40930",
+     "stop_id": "30182",
+     "name": "Midway",
+     "lat": 41.78661,
+     "lon": -87.73788,
+     "secs_to_next": null
+    }
+   ]
+  },
+  {
+   "route": "P",
+   "tr_dr": "1",
+   "destination_name": "Linden",
+   "destination_station_id": "41050",
+   "stations": [
+    {
+     "station_id": "40900",
+     "stop_id": "30175",
+     "name": "Howard",
+     "lat": 42.01906,
+     "lon": -87.67289,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40840",
+     "stop_id": "30163",
+     "name": "South Boulevard",
+     "lat": 42.02761,
+     "lon": -87.67833,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40270",
+     "stop_id": "30052",
+     "name": "Main",
+     "lat": 42.03346,
+     "lon": -87.67954,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40690",
+     "stop_id": "30133",
+     "name": "Dempster",
+     "lat": 42.04165,
+     "lon": -87.6816,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40050",
+     "stop_id": "30010",
+     "name": "Davis",
+     "lat": 42.04771,
+     "lon": -87.68354,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40520",
+     "stop_id": "30101",
+     "name": "Foster",
+     "lat": 42.05416,
+     "lon": -87.68356,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "40400",
+     "stop_id": "30078",
+     "name": "Noyes",
+     "lat": 42.05828,
+     "lon": -87.68334,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41250",
+     "stop_id": "30241",
+     "name": "Central (Purple)",
+     "lat": 42.06399,
+     "lon": -87.68562,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41050",
+     "stop_id": "30203",
+     "name": "Linden",
+     "lat": 42.07315,
+     "lon": -87.69073,
+     "secs_to_next": null
+    }
+   ]
+  },
+  {
+   "route": "P",
+   "tr_dr": "5",
+   "destination_name": "Howard",
+   "destination_station_id": "40900",
+   "stations": [
+    {
+     "station_id": "41050",
+     "stop_id": "30203",
+     "name": "Linden",
+     "lat": 42.07315,
+     "lon": -87.69073,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41250",
+     "stop_id": "30241",
+     "name": "Central (Purple)",
+     "lat": 42.06399,
+     "lon": -87.68562,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40400",
+     "stop_id": "30078",
+     "name": "Noyes",
+     "lat": 42.05828,
+     "lon": -87.68334,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "40520",
+     "stop_id": "30101",
+     "name": "Foster",
+     "lat": 42.05416,
+     "lon": -87.68356,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40050",
+     "stop_id": "30010",
+     "name": "Davis",
+     "lat": 42.04771,
+     "lon": -87.68354,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40690",
+     "stop_id": "30133",
+     "name": "Dempster",
+     "lat": 42.04165,
+     "lon": -87.6816,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40270",
+     "stop_id": "30052",
+     "name": "Main",
+     "lat": 42.03346,
+     "lon": -87.67954,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40840",
+     "stop_id": "30163",
+     "name": "South Boulevard",
+     "lat": 42.02761,
+     "lon": -87.67833,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40900",
+     "stop_id": "30175",
+     "name": "Howard",
+     "lat": 42.01906,
+     "lon": -87.67289,
+     "secs_to_next": null
+    }
+   ]
+  },
+  {
+   "route": "Pink",
+   "tr_dr": "1",
+   "destination_name": "Loop",
+   "destination_station_id": "41700",
+   "stations": [
+    {
+     "station_id": "40580",
+     "stop_id": "30113",
+     "name": "54th/Cermak",
+     "lat": 41.85177,
+     "lon": -87.75669,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40420",
+     "stop_id": "30082",
+     "name": "Cicero (Pink)",
+     "lat": 41.85182,
+     "lon": -87.74534,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40600",
+     "stop_id": "30117",
+     "name": "Kostner",
+     "lat": 41.85375,
+     "lon": -87.73326,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40150",
+     "stop_id": "30028",
+     "name": "Pulaski (Pink)",
+     "lat": 41.85373,
+     "lon": -87.72431,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40780",
+     "stop_id": "30151",
+     "name": "Central Park",
+     "lat": 41.85384,
+     "lon": -87.71484,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "41040",
+     "stop_id": "30201",
+     "name": "Kedzie (Pink)",
+     "lat": 41.85396,
+     "lon": -87.70541,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40440",
+     "stop_id": "30086",
+     "name": "California (Pink)",
+     "lat": 41.85411,
+     "lon": -87.69477,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40740",
+     "stop_id": "30143",
+     "name": "Western (Pink)",
+     "lat": 41.85422,
+     "lon": -87.68513,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "40210",
+     "stop_id": "30040",
+     "name": "Damen (Pink)",
+     "lat": 41.85452,
+     "lon": -87.67597,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40830",
+     "stop_id": "30161",
+     "name": "18th",
+     "lat": 41.85791,
+     "lon": -87.66915,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41030",
+     "stop_id": "30199",
+     "name": "Polk",
+     "lat": 41.87155,
+     "lon": -87.66953,
+     "secs_to_next": 210
+    },
+    {
+     "station_id": "40170",
+     "stop_id": "30032",
+     "name": "Ashland (Green/Pink)",
+     "lat": 41.88527,
+     "lon": -87.66697,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "41510",
+     "stop_id": "30295",
+     "name": "Morgan (Green/Pink)",
+     "lat": 41.88558,
+     "lon": -87.65213,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41160",
+     "stop_id": "30221",
+     "name": "Clinton (Green/Pink)",
+     "lat": 41.88568,
+     "lon": -87.64178,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40380",
+     "stop_id": "30074",
+     "name": "Clark/Lake",
+     "lat": 41.88574,
+     "lon": -87.63089,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "41700",
+     "stop_id": "30384",
+     "name": "Washington/Wabash",
+     "lat": 41.88322,
+     "lon": -87.62619,
+     "secs_to_next": null
+    }
+   ]
+  },
+  {
+   "route": "Pink",
+   "tr_dr": "5",
+   "destination_name": "54th/Cermak",
+   "destination_station_id": "40580",
+   "stations": [
+    {
+     "station_id": "41700",
+     "stop_id": "30384",
+     "name": "Washington/Wabash",
+     "lat": 41.88322,
+     "lon": -87.62619,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40680",
+     "stop_id": "30132",
+     "name": "Adams/Wabash",
+     "lat": 41.87951,
+     "lon": -87.62604,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40850",
+     "stop_id": "30166",
+     "name": "Harold Washington Library-State/Van Buren",
+     "lat": 41.87686,
+     "lon": -87.6282,
+     "secs_to_next": 30
+    },
+    {
+     "station_id": "40160",
+     "stop_id": "30031",
+     "name": "LaSalle/Van Buren",
+     "lat": 41.8768,
+     "lon": -87.63174,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40040",
+     "stop_id": "30007",
+     "name": "Quincy",
+     "lat": 41.87872,
+     "lon": -87.63374,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40730",
+     "stop_id": "30141",
+     "name": "Washington/Wells",
+     "lat": 41.88269,
+     "lon": -87.63378,
+     "secs_to_next": 210
+    },
+    {
+     "station_id": "41160",
+     "stop_id": "30222",
+     "name": "Clinton (Green/Pink)",
+     "lat": 41.88568,
+     "lon": -87.64178,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "41510",
+     "stop_id": "30296",
+     "name": "Morgan (Green/Pink)",
+     "lat": 41.88558,
+     "lon": -87.65213,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40170",
+     "stop_id": "30033",
+     "name": "Ashland (Green/Pink)",
+     "lat": 41.88527,
+     "lon": -87.66697,
+     "secs_to_next": 180
+    },
+    {
+     "station_id": "41030",
+     "stop_id": "30200",
+     "name": "Polk",
+     "lat": 41.87155,
+     "lon": -87.66953,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40830",
+     "stop_id": "30162",
+     "name": "18th",
+     "lat": 41.85791,
+     "lon": -87.66915,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40210",
+     "stop_id": "30041",
+     "name": "Damen (Pink)",
+     "lat": 41.85452,
+     "lon": -87.67597,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "40740",
+     "stop_id": "30144",
+     "name": "Western (Pink)",
+     "lat": 41.85422,
+     "lon": -87.68513,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40440",
+     "stop_id": "30087",
+     "name": "California (Pink)",
+     "lat": 41.85411,
+     "lon": -87.69477,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41040",
+     "stop_id": "30202",
+     "name": "Kedzie (Pink)",
+     "lat": 41.85396,
+     "lon": -87.70541,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40780",
+     "stop_id": "30152",
+     "name": "Central Park",
+     "lat": 41.85384,
+     "lon": -87.71484,
+     "secs_to_next": 60
+    },
+    {
+     "station_id": "40150",
+     "stop_id": "30029",
+     "name": "Pulaski (Pink)",
+     "lat": 41.85373,
+     "lon": -87.72431,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40600",
+     "stop_id": "30118",
+     "name": "Kostner",
+     "lat": 41.85375,
+     "lon": -87.73326,
+     "secs_to_next": 150
+    },
+    {
+     "station_id": "40420",
+     "stop_id": "30083",
+     "name": "Cicero (Pink)",
+     "lat": 41.85182,
+     "lon": -87.74534,
+     "secs_to_next": 120
+    },
+    {
+     "station_id": "40580",
+     "stop_id": "30114",
+     "name": "54th/Cermak",
+     "lat": 41.85177,
+     "lon": -87.75669,
+     "secs_to_next": null
+    }
+   ]
+  },
+  {
+   "route": "Y",
+   "tr_dr": "1",
+   "destination_name": "Dempster-Skokie",
+   "destination_station_id": "40140",
+   "stations": [
+    {
+     "station_id": "40900",
+     "stop_id": "30175",
+     "name": "Howard",
+     "lat": 42.01906,
+     "lon": -87.67289,
+     "secs_to_next": 450
+    },
+    {
+     "station_id": "41680",
+     "stop_id": "30297",
+     "name": "Oakton-Skokie",
+     "lat": 42.02624,
+     "lon": -87.74722,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "40140",
+     "stop_id": "30026",
+     "name": "Dempster-Skokie",
+     "lat": 42.03895,
+     "lon": -87.75192,
+     "secs_to_next": null
+    }
+   ]
+  },
+  {
+   "route": "Y",
+   "tr_dr": "5",
+   "destination_name": "Howard",
+   "destination_station_id": "40900",
+   "stations": [
+    {
+     "station_id": "40140",
+     "stop_id": "30026",
+     "name": "Dempster-Skokie",
+     "lat": 42.03895,
+     "lon": -87.75192,
+     "secs_to_next": 90
+    },
+    {
+     "station_id": "41680",
+     "stop_id": "30297",
+     "name": "Oakton-Skokie",
+     "lat": 42.02624,
+     "lon": -87.74722,
+     "secs_to_next": 450
+    },
+    {
+     "station_id": "40900",
+     "stop_id": "30175",
+     "name": "Howard",
+     "lat": 42.01906,
+     "lon": -87.67289,
+     "secs_to_next": null
+    }
+   ]
+  }
+ ]
+}

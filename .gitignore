@@ -6,6 +6,11 @@
 # Terraform inputs with personal values (e.g. budget_email): name them *.secret.tfvars
 *.secret.tfvars
 
+# Recordings: real CTA responses never leave this machine (PLAN.md C12); synthetic ones are regenerated
+fixtures/recordings/*
+!fixtures/recordings/.gitkeep
+data/
+
 # Terraform
 .terraform/
 *.tfstate

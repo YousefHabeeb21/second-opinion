@@ -7,7 +7,8 @@ COMPOSE := docker compose --progress quiet --env-file $(ENV_FILE)
 TF_LOCAL := infra/terraform/envs/local
 
 .DEFAULT_GOAL := help
-.PHONY: help up down clean ps logs env-check local-guard wait-floci tf-local tf awsl bootstrap check fmt validate lint
+.PHONY: help up down clean ps logs env-check local-guard wait-floci tf-local tf awsl bootstrap check fmt validate lint \
+        test-go ingest-build synth replay ingest ingest-stop stream-stats redrive
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-12s\033[0m %s\n",$$1,$$2}'
@@ -78,3 +79,38 @@ validate: env-check ## terraform fmt -check + validate (what CI runs)
 	$(COMPOSE) run --rm -T terraform fmt -check -recursive infra/terraform
 	$(COMPOSE) run --rm -T terraform -chdir=$(TF_LOCAL) init -backend=false -input=false
 	$(COMPOSE) run --rm -T terraform -chdir=$(TF_LOCAL) validate
+
+# ── P1: Go ingest ────────────────────────────────────────────────────────
+GO_IMAGE := golang:1.27.5
+SYNTH_ARGS ?= -duration 2h
+# Go runs in a container, so nothing needs installing; the module cache lives in a Docker volume.
+GO_RUN := docker run --rm -v "$(CURDIR)":/repo -v so-gomod:/go/pkg/mod -w /repo/services/ingest $(GO_IMAGE)
+
+test-go: ## Go: gofmt check, vet, tests with the race detector
+	$(GO_RUN) sh -c 'test -z "$$(gofmt -l .)" || { gofmt -l .; echo "run gofmt"; exit 1; }; go vet ./... && go test -race ./...'
+
+ingest-build: env-check
+	$(COMPOSE) build ingest
+
+synth: env-check ingest-build ## Generate a synthetic CTA recording into REPLAY_PATH (SYNTH_ARGS="-duration 30m")
+	$(COMPOSE) run --rm -T --no-deps --user "$$(id -u):$$(id -g)" --entrypoint synth ingest $(SYNTH_ARGS)
+
+replay: env-check ingest-build ## Replay recordings into Kinesis, then exit (REPLAY_SPEED=60 to go faster)
+	$(COMPOSE) run --rm -T -e DATA_SOURCE=replay $(if $(REPLAY_SPEED),-e REPLAY_SPEED=$(REPLAY_SPEED)) ingest
+
+# The service restarts by itself (for the weeks-long real-data run), so it must be live: a replay would
+# finish, restart and replay again forever. DATA_SOURCE is resolved the way Compose will (env files merged).
+ingest: env-check ingest-build ## Run live ingest in the background (needs DATA_SOURCE=live + CTA_API_KEY in .env.dev.local)
+	@src=$$($(COMPOSE) --profile app config --format json | jq -r '.services.ingest.environment.DATA_SOURCE'); \
+	  test "$$src" = "live" || { echo "make ingest is for live polling, but DATA_SOURCE=$$src. Use make replay, or set DATA_SOURCE=live in $(ENV_FILE).local"; exit 1; }
+	$(COMPOSE) up -d ingest
+	@echo "Logs: make logs S=ingest · Health: curl localhost:8081/healthz"
+
+ingest-stop: env-check ## Stop the background ingest
+	$(COMPOSE) stop ingest
+
+redrive: env-check ingest-build ## Re-send dead-lettered records to Kinesis (e.g. after Floci restarted: make up, then this)
+	$(COMPOSE) run --rm -T ingest -redrive
+
+stream-stats: env-check ## Count events in the Kinesis stream (last 24 h) by type
+	$(COMPOSE) run --rm -T --entrypoint bash awscli /work/scripts/stream_stats.sh

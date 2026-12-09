@@ -18,6 +18,26 @@ jobs:
         with: { tflint_version: v0.59.1 }
       - run: tflint --recursive
 
+  go:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/ingest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: services/ingest/go.mod
+          cache-dependency-path: services/ingest/go.sum
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - run: go vet ./...
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: latest
+          working-directory: services/ingest
+      - run: go test -race ./...
+
   compose:
     runs-on: ubuntu-latest
     steps:
@@ -27,11 +47,15 @@ jobs:
   # P0 "done when": the local stack comes up and every resource exists.
   stack:
     runs-on: ubuntu-latest
-    needs: [terraform, compose]
+    needs: [terraform, compose, go]
     steps:
       - uses: actions/checkout@v4
       - run: make up ENV=dev
       - run: make check ENV=dev
+      # P1: synthetic recording -> replay -> events land in Kinesis
+      - run: make synth ENV=dev SYNTH_ARGS="-duration 10m"
+      - run: make replay ENV=dev REPLAY_SPEED=120
+      - run: make stream-stats ENV=dev
       - if: failure()
         run: docker compose --env-file .env.dev logs --tail 100
       - if: always()

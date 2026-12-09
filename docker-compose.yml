@@ -18,7 +18,15 @@ services:
     environment:
       FLOCI_DEFAULT_REGION: ${AWS_REGION}
       FLOCI_HOSTNAME: floci
-      FLOCI_STORAGE_MODE: persistent             # survive restarts: the real-data run lasts weeks (C12)
+      # Storage, measured in P1 (docs/walkthroughs/p1-ingest.md):
+      # - S3 (the lake) and DynamoDB (train state) use wal = write-ahead log: survives restarts and `docker kill`.
+      # - Kinesis stays in memory. Floci's on-disk Kinesis gets slower as the stream grows (80 records took
+      #   2.9 s with 26k already stored), which would stall a weeks-long run. Kinesis is only a 24 h buffer,
+      #   so a Floci restart in dev loses at most the unprocessed tail and the stream itself; `make up`
+      #   recreates the stream. Real Kinesis (hybrid) is durable.
+      FLOCI_STORAGE_MODE: memory
+      FLOCI_STORAGE_SERVICES_S3_MODE: wal
+      FLOCI_STORAGE_SERVICES_DYNAMODB_MODE: wal
       FLOCI_STORAGE_PERSISTENT_PATH: /app/data
       # Check signatures and bucket policies like real S3, so dev proves only live/ and stats/ are public.
       FLOCI_SERVICES_S3_ENFORCE_AUTH: "true"
@@ -72,6 +80,21 @@ services:
       retries: 60
     restart: unless-stopped
 
+  # ── Go ingest: CTA (or replay) → Kinesis cta-events; /healthz on :8081 ──
+  # Not started by `make up`: run it with `make replay` (one-shot) or `make ingest` (always on).
+  ingest:
+    profiles: ["app"]
+    build: ./services/ingest
+    image: second-opinion/ingest:dev
+    <<: *app-env
+    ports: ["8081:8081"]
+    volumes:
+      - ./fixtures:/app/fixtures          # lines.json + recordings to replay
+      - ingest-data:/app/data             # dead letters, real recordings
+    depends_on: [floci]
+    restart: unless-stopped
+    stop_grace_period: 30s                # ingest drains for up to 15 s, then dead-letters the rest
+
   # ── One-shot tools (run by the Makefile, so you don't install them) ──
   terraform:
     profiles: ["tools"]
@@ -98,5 +121,6 @@ services:
     working_dir: /work
 
 volumes:
+  ingest-data:
   floci-data:
   iceberg-catalog:
