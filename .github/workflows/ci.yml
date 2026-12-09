@@ -61,6 +61,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker compose --env-file .env.dev config --quiet
+      # Backstop for the pre-commit hook (make hooks): no secrets in committed files.
+      - run: scripts/check_secrets.sh --all
 
   # P0 "done when": the local stack comes up and every resource exists.
   stack:

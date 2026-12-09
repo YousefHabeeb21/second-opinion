@@ -9,7 +9,7 @@ TF_LOCAL := infra/terraform/envs/local
 .DEFAULT_GOAL := help
 .PHONY: help up down clean ps logs env-check local-guard wait-floci tf-local tf awsl bootstrap check fmt validate lint \
         test-go ingest-build synth replay ingest ingest-stop stream-stats redrive \
-        test-py processor processor-stop lake-stats
+        test-py processor processor-stop lake-stats hooks
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-12s\033[0m %s\n",$$1,$$2}'
@@ -137,3 +137,8 @@ lake-stats: env-check ## Row counts in the raw Iceberg tables, via Trino
 	  SELECT 'train_positions' AS tbl, count(*) AS rows, count(DISTINCT event_id) AS distinct_ids FROM iceberg.$(NS).train_positions \
 	  UNION ALL SELECT 'cta_predictions', count(*), count(DISTINCT event_id) FROM iceberg.$(NS).cta_predictions \
 	  UNION ALL SELECT 'station_passages', count(*), count(DISTINCT event_id) FROM iceberg.$(NS).station_passages" 2>/dev/null
+
+# ── Safety ───────────────────────────────────────────────────────────────
+hooks: ## Once per clone: refuse commits that contain secrets (runs scripts/check_secrets.sh)
+	git config core.hooksPath .githooks
+	@echo "✅ pre-commit secret check installed. Test it any time: scripts/check_secrets.sh --all"

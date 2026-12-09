@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Installed by `make hooks` (git config core.hooksPath .githooks). Runs before every commit.
+exec "$(git rev-parse --show-toplevel)/scripts/check_secrets.sh"
