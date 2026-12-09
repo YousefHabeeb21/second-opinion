@@ -1,0 +1,26 @@
+[project]
+name = "second-opinion-processor"
+version = "0.1.0"
+description = "Reads CTA events from Kinesis, detects station passages, writes Iceberg + DynamoDB"
+requires-python = ">=3.13"
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.13"
+mypy_path = "src"
+strict = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["pyiceberg.*", "pyarrow.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

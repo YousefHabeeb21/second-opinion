@@ -95,6 +95,21 @@ services:
     restart: unless-stopped
     stop_grace_period: 30s                # ingest drains for up to 15 s, then dead-letters the rest
 
+  # ── Python processor: Kinesis -> Iceberg raw.*, DynamoDB live_trains; /healthz on :8082 ──
+  processor:
+    profiles: ["app"]
+    build:
+      context: ./services/processor
+      target: runtime
+    image: second-opinion/processor:dev
+    <<: *app-env
+    environment:
+      HEALTH_PORT: "8082"                 # the shared env file's HEALTH_PORT is ingest's
+    ports: ["8082:8082"]
+    depends_on: [floci, iceberg-rest]
+    restart: unless-stopped
+    stop_grace_period: 60s                # final flush: Iceberg commit, state, checkpoint
+
   # ── One-shot tools (run by the Makefile, so you don't install them) ──
   terraform:
     profiles: ["tools"]

@@ -96,42 +96,7 @@ func Run(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		close(batches) // tells the loop below there is nothing more to come
 	}()
 
-	// Publish even after ctx is cancelled, so batches already polled aren't dropped on shutdown,
-	// but only for DrainTimeout. After that, the rest goes straight to the dead-letter file.
-	pubCtx := context.WithoutCancel(ctx)
-	var drainUntil time.Time
-	for b := range batches {
-		st.lastPoll.Store(b.PolledAt.UnixNano())
-		st.skipped.Add(int64(b.Skipped))
-		if len(b.Records) == 0 {
-			continue
-		}
-		deadline := time.Now().Add(30 * time.Second)
-		if ctx.Err() != nil { // shutting down
-			if drainUntil.IsZero() {
-				drainUntil = time.Now().Add(DrainTimeout)
-			}
-			if time.Now().After(drainUntil) {
-				if err := dlq.Write(b.Records, "shutdown: drain time ran out"); err != nil {
-					log.Error("records lost at shutdown", "count", len(b.Records), "err", err)
-				}
-				st.deadLettered.Add(int64(len(b.Records)))
-				continue
-			}
-			deadline = drainUntil
-		}
-		c, cancel := context.WithDeadline(pubCtx, deadline)
-		res, err := pub.Publish(c, b.Records)
-		cancel()
-		st.published.Add(int64(res.Sent))
-		st.deadLettered.Add(int64(res.DeadLettered))
-		if err != nil {
-			log.Error("publish failed", "err", err)
-			continue
-		}
-		st.lastPublish.Store(time.Now().UnixNano())
-		log.Debug("published", "kind", b.Kind, "records", res.Sent, "calls", res.Calls)
-	}
+	pump(ctx, batches, pub, dlq, st, DrainTimeout, log)
 
 	err = <-srcErr
 	stopHeartbeat()
@@ -262,4 +227,49 @@ func Redrive(ctx context.Context, cfg config.Config, log *slog.Logger) error {
 		}
 	}
 	return nil
+}
+
+// batchPublisher is the part of publish.Publisher that pump uses (an interface, so tests can fake a slow Kinesis).
+type batchPublisher interface {
+	Publish(ctx context.Context, recs []model.Record) (publish.Result, error)
+}
+
+// pump sends every batch from the source until the channel closes.
+// It keeps publishing after ctx is cancelled, so batches already polled aren't dropped on shutdown,
+// but only for drain. After that, the rest goes straight to the dead-letter file.
+func pump(ctx context.Context, batches <-chan source.Batch, pub batchPublisher, dlq publish.DeadLetter, st *stats, drain time.Duration, log *slog.Logger) {
+	pubCtx := context.WithoutCancel(ctx)
+	var drainUntil time.Time
+	for b := range batches {
+		st.lastPoll.Store(b.PolledAt.UnixNano())
+		st.skipped.Add(int64(b.Skipped))
+		if len(b.Records) == 0 {
+			continue
+		}
+		deadline := time.Now().Add(30 * time.Second)
+		if ctx.Err() != nil { // shutting down
+			if drainUntil.IsZero() {
+				drainUntil = time.Now().Add(drain)
+			}
+			if time.Now().After(drainUntil) {
+				if err := dlq.Write(b.Records, "shutdown: drain time ran out"); err != nil {
+					log.Error("records lost at shutdown", "count", len(b.Records), "err", err)
+				}
+				st.deadLettered.Add(int64(len(b.Records)))
+				continue
+			}
+			deadline = drainUntil
+		}
+		c, cancel := context.WithDeadline(pubCtx, deadline)
+		res, err := pub.Publish(c, b.Records)
+		cancel()
+		st.published.Add(int64(res.Sent))
+		st.deadLettered.Add(int64(res.DeadLettered))
+		if err != nil {
+			log.Error("publish failed", "err", err)
+			continue
+		}
+		st.lastPublish.Store(time.Now().UnixNano())
+		log.Debug("published", "kind", b.Kind, "records", res.Sent, "calls", res.Calls)
+	}
 }

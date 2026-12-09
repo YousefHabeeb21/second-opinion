@@ -8,7 +8,8 @@ TF_LOCAL := infra/terraform/envs/local
 
 .DEFAULT_GOAL := help
 .PHONY: help up down clean ps logs env-check local-guard wait-floci tf-local tf awsl bootstrap check fmt validate lint \
-        test-go ingest-build synth replay ingest ingest-stop stream-stats redrive
+        test-go ingest-build synth replay ingest ingest-stop stream-stats redrive \
+        test-py processor processor-stop lake-stats
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-12s\033[0m %s\n",$$1,$$2}'
@@ -22,10 +23,10 @@ up: env-check ## Start the stack, create AWS resources in Floci, create lake nam
 	@echo "✅ up (ENV=$(ENV)). Try: make check"
 
 down: env-check ## Stop the stack (data is kept)
-	$(COMPOSE) down
+	$(COMPOSE) --profile app down
 
 clean: env-check ## Stop and DELETE all local data (Floci, catalog, Terraform state)
-	$(COMPOSE) down -v
+	$(COMPOSE) --profile app down -v
 	@# Removed inside the container: on Linux the files it wrote are owned by root.
 	$(COMPOSE) run --rm -T --entrypoint sh terraform -c 'rm -rf $(TF_LOCAL)/.terraform $(TF_LOCAL)/terraform.tfstate*'
 
@@ -114,3 +115,25 @@ redrive: env-check ingest-build ## Re-send dead-lettered records to Kinesis (e.g
 
 stream-stats: env-check ## Count events in the Kinesis stream (last 24 h) by type
 	$(COMPOSE) run --rm -T --entrypoint bash awscli /work/scripts/stream_stats.sh
+
+# ── P2: Python processor ─────────────────────────────────────────────────
+test-py: ## Python: ruff, ruff format --check, mypy (strict), pytest (in Docker)
+	docker build -q --target test -t second-opinion/processor:test services/processor >/dev/null
+	docker run --rm second-opinion/processor:test
+
+processor: env-check ## Run the processor in the background (reads Kinesis, writes the lake)
+	$(COMPOSE) up -d --build processor
+	@echo "Logs: make logs S=processor · Health: curl localhost:8082/healthz · Data: make lake-stats"
+
+processor-stop: env-check ## Stop the processor (it flushes first)
+	$(COMPOSE) stop processor
+
+# The namespace comes from the env file, like everything else (PLAN.md B3).
+NS = $(shell sed -n 's/^ICEBERG_NAMESPACE=\([A-Za-z0-9_]*\).*/\1/p' $(ENV_FILE))
+
+lake-stats: env-check ## Row counts in the raw Iceberg tables, via Trino
+	@test -n "$(NS)" || { echo "ICEBERG_NAMESPACE missing in $(ENV_FILE)"; exit 1; }
+	@$(COMPOSE) exec -T trino trino --output-format ALIGNED --execute "\
+	  SELECT 'train_positions' AS tbl, count(*) AS rows, count(DISTINCT event_id) AS distinct_ids FROM iceberg.$(NS).train_positions \
+	  UNION ALL SELECT 'cta_predictions', count(*), count(DISTINCT event_id) FROM iceberg.$(NS).cta_predictions \
+	  UNION ALL SELECT 'station_passages', count(*), count(DISTINCT event_id) FROM iceberg.$(NS).station_passages" 2>/dev/null
