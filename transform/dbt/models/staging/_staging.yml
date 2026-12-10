@@ -10,7 +10,7 @@ models:
       - name: route
         data_tests:
           - accepted_values:
-              arguments: { values: "{{ env_var('CTA_ROUTES').split(',') }}" }
+              arguments: { values: "{{ env_var('CTA_ROUTES').replace(' ', '').split(',') }}" }
       - name: next_station_id
         data_tests: [not_null]
 
@@ -22,7 +22,7 @@ models:
       - name: route
         data_tests:
           - accepted_values:
-              arguments: { values: "{{ env_var('CTA_ROUTES').split(',') }}" }
+              arguments: { values: "{{ env_var('CTA_ROUTES').replace(' ', '').split(',') }}" }
       - name: station_id
         data_tests: [not_null]
 
@@ -34,7 +34,7 @@ models:
       - name: route
         data_tests:
           - accepted_values:
-              arguments: { values: "{{ env_var('CTA_ROUTES').split(',') }}" }
+              arguments: { values: "{{ env_var('CTA_ROUTES').replace(' ', '').split(',') }}" }
       - name: uncertainty_s
         data_tests: [not_null]
 
@@ -47,12 +47,11 @@ models:
         data_tests: [unique, not_null]
 
   - name: stg_gtfs_routes
+    # Not checked against CTA_ROUTES: the timetable always has every L line, even when ingest polls only
+    # some. tests/polled_routes_are_in_the_timetable.sql checks the other way round.
     columns:
       - name: route_id
-        data_tests:
-          - unique
-          - accepted_values:
-              arguments: { values: "{{ env_var('CTA_ROUTES').split(',') }}" }
+        data_tests: [unique, not_null]
   - name: stg_gtfs_stops
     columns:
       - name: stop_id

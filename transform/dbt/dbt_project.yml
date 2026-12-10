@@ -1,4 +1,4 @@
-# Second Opinion's SQL: staging (clean views over raw + GTFS), and from P3 step 3 on, dims and the model.
+# Second Opinion's SQL: staging (clean views over raw + GTFS), dims (stations, lines, station order), and from P3 step 4 the model.
 # PLAN.md C6.5. Run it with `make dbt ARGS="build"`.
 name: second_opinion
 version: "1.0.0"
@@ -16,6 +16,10 @@ models:
     staging:
       +schema: staging
       +materialized: view   # thin cleaning layer: always current, no copies of the data
+    dims:
+      +schema: marts
+      +materialized: table  # small reference tables, rebuilt whole on every build
+      +table_type: iceberg  # dbt-athena would make Hive tables otherwise; the processor reads these with pyiceberg (P4)
 
 flags:
   # dbt-trino's future default; set now to silence its warning. Local Trino uses plain http (no certificate).

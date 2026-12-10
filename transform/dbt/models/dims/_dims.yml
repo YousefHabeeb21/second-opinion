@@ -1,0 +1,142 @@
+version: 2
+
+# Reference tables built from the current GTFS timetable (PLAN.md C6.5). Rebuilt by every `dbt build`.
+models:
+  - name: dim_station_sequences
+    description: >
+      The order trains visit stations: one row per stop of each distinct station pattern in the timetable.
+      Keyed by (route, pattern_id, seq). The model's segments are the (station_id, next_station_id) pairs.
+    data_tests:
+      - unique_combination:
+          arguments: { columns: [route, pattern_id, seq] }
+    columns:
+      - name: route
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: { to: ref('dim_lines'), field: route }
+      - name: station_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: { to: ref('dim_stations'), field: station_id }
+      - name: first_station_id
+        data_tests: [not_null]
+      - name: last_station_id
+        data_tests: [not_null]
+      - name: next_station_id
+        description: Null at a pattern's last stop.
+        data_tests:
+          - relationships:
+              arguments: { to: ref('dim_stations'), field: station_id }
+
+  - name: dim_stations
+    description: One row per L station the current timetable serves. station_id = CTA's station ID (mapid).
+    columns:
+      - name: station_id
+        data_tests: [unique, not_null]
+      - name: station_name
+        data_tests: [not_null]
+
+  - name: dim_lines
+    description: One row per L line, with CTA's route code, colours and its most common station pattern.
+    columns:
+      - name: route
+        data_tests: [unique, not_null]
+      - name: main_pattern_id
+        data_tests: [not_null]
+      - name: color
+        data_tests: [not_null]
+      - name: text_color
+        data_tests: [not_null]
+
+unit_tests:
+  - name: sequences_group_trips_into_patterns
+    model: dim_station_sequences
+    description: >
+      A round trip A -> B -> A run three times, a short trip A -> B (with a platform change at B), and an
+      Orange trip on the same stations. Platforms map to their parent station, identical trips become one
+      pattern, the pattern ID depends on the route and the stations only, and the gap is the median.
+    given:
+      - input: ref('stg_gtfs_trips')
+        rows:
+          - { trip_id: t1, route_id: Brn }
+          - { trip_id: t2, route_id: Brn }
+          - { trip_id: t3, route_id: Brn }
+          - { trip_id: short, route_id: Brn }
+          - { trip_id: org, route_id: Org }
+      - input: ref('stg_gtfs_stops')
+        rows:
+          - { stop_id: "30001", parent_station: "40001" }  # station A, outbound platform
+          - { stop_id: "30002", parent_station: "40001" }  # station A, inbound platform
+          - { stop_id: "30003", parent_station: "40002" }  # station B
+          - { stop_id: "30004", parent_station: "40002" }  # station B, another platform
+      - input: ref('stg_gtfs_stop_times')
+        rows:
+          - { trip_id: t1, stop_sequence: 1, stop_id: "30001", arrival_s: 0, departure_s: 0 }
+          - { trip_id: t1, stop_sequence: 2, stop_id: "30003", arrival_s: 60, departure_s: 70 }
+          - { trip_id: t1, stop_sequence: 3, stop_id: "30002", arrival_s: 130, departure_s: 130 }
+          - { trip_id: t2, stop_sequence: 1, stop_id: "30001", arrival_s: 0, departure_s: 0 }
+          - { trip_id: t2, stop_sequence: 2, stop_id: "30003", arrival_s: 90, departure_s: 90 }
+          - { trip_id: t2, stop_sequence: 3, stop_id: "30002", arrival_s: 150, departure_s: 150 }
+          - { trip_id: t3, stop_sequence: 1, stop_id: "30001", arrival_s: 0, departure_s: 0 }
+          - { trip_id: t3, stop_sequence: 2, stop_id: "30003", arrival_s: 120, departure_s: 120 }
+          - { trip_id: t3, stop_sequence: 3, stop_id: "30002", arrival_s: 180, departure_s: 180 }
+          - { trip_id: short, stop_sequence: 5, stop_id: "30001", arrival_s: 0, departure_s: null }
+          - { trip_id: short, stop_sequence: 9, stop_id: "30003", arrival_s: 45, departure_s: 45 }
+          - { trip_id: short, stop_sequence: 10, stop_id: "30004", arrival_s: 50, departure_s: 50 }  # same station: merged
+          - { trip_id: org, stop_sequence: 1, stop_id: "30001", arrival_s: 0, departure_s: 0 }
+          - { trip_id: org, stop_sequence: 2, stop_id: "30003", arrival_s: 100, departure_s: 100 }
+    expect:
+      rows:
+        # the round trip: station 40001 appears twice, and seq counts from 1 whatever GTFS numbers it.
+        # pattern_id = first 12 hex of sha256("Brn:40001>40002>40001"), pinned so a change to it is noticed.
+        - { route: Brn, pattern_id: CEC5E7C07CF8, seq: 1, station_id: "40001", stop_id: "30001", next_station_id: "40002", scheduled_s_to_next: 90, first_station_id: "40001", last_station_id: "40001", trip_count: 3 }
+        - { route: Brn, pattern_id: CEC5E7C07CF8, seq: 2, station_id: "40002", stop_id: "30003", next_station_id: "40001", scheduled_s_to_next: 60, first_station_id: "40001", last_station_id: "40001", trip_count: 3 }
+        - { route: Brn, pattern_id: CEC5E7C07CF8, seq: 3, station_id: "40001", stop_id: "30002", next_station_id: null, scheduled_s_to_next: null, first_station_id: "40001", last_station_id: "40001", trip_count: 3 }
+        # the short trip is its own pattern; a missing departure falls back to the arrival
+        - { route: Brn, pattern_id: 9E4265146904, seq: 1, station_id: "40001", stop_id: "30001", next_station_id: "40002", scheduled_s_to_next: 45, first_station_id: "40001", last_station_id: "40002", trip_count: 1 }
+        - { route: Brn, pattern_id: 9E4265146904, seq: 2, station_id: "40002", stop_id: "30003", next_station_id: null, scheduled_s_to_next: null, first_station_id: "40001", last_station_id: "40002", trip_count: 1 }
+        # same stations on another line: a different pattern ID
+        - { route: Org, pattern_id: 4187323138AA, seq: 1, station_id: "40001", stop_id: "30001", next_station_id: "40002", scheduled_s_to_next: 100, first_station_id: "40001", last_station_id: "40002", trip_count: 1 }
+        - { route: Org, pattern_id: 4187323138AA, seq: 2, station_id: "40002", stop_id: "30003", next_station_id: null, scheduled_s_to_next: null, first_station_id: "40001", last_station_id: "40002", trip_count: 1 }
+
+  - name: stations_are_parents_that_trains_serve
+    model: dim_stations
+    given:
+      - input: ref('stg_gtfs_stops')
+        rows:
+          - { stop_id: "40380", stop_name: Clark/Lake, location_type: 1, wheelchair_boarding: 1 }
+          - { stop_id: "30074", stop_name: Clark/Lake (platform), location_type: 0, wheelchair_boarding: 1 }
+          - { stop_id: "40999", stop_name: Closed Station, location_type: 1, wheelchair_boarding: 0 }
+      - input: ref('dim_station_sequences')
+        rows:
+          - { route: G, station_id: "40380" }
+          - { route: Brn, station_id: "40380" }
+          - { route: Brn, station_id: "40380" }
+          - { route: Brn, station_id: "30074" }  # never happens (sequences use parents), but must not add a station
+    expect:
+      rows:
+        - { station_id: "40380", station_name: Clark/Lake, is_accessible: true, routes: "Brn,G", route_count: 2 }
+
+  - name: main_pattern_is_the_most_common_with_a_fixed_tie_break
+    model: dim_lines
+    given:
+      - input: ref('stg_gtfs_routes')
+        rows:
+          - { route_id: Red, route_long_name: Red Line, route_color: C60C30, route_text_color: FFFFFF }
+          - { route_id: Y, route_long_name: Yellow Line, route_color: null, route_text_color: null }
+      - input: ref('dim_station_sequences')
+        rows:
+          # Red: two patterns tie on trip count, so the lower ID wins (same answer on every build)
+          - { route: Red, pattern_id: BBB, seq: 1, station_id: "1", trip_count: 50 }
+          - { route: Red, pattern_id: BBB, seq: 2, station_id: "2", trip_count: 50 }
+          - { route: Red, pattern_id: AAA, seq: 1, station_id: "2", trip_count: 50 }
+          - { route: Red, pattern_id: AAA, seq: 2, station_id: "1", trip_count: 50 }
+          - { route: Red, pattern_id: CCC, seq: 1, station_id: "1", trip_count: 3 }
+          - { route: Y, pattern_id: YYY, seq: 1, station_id: "7", trip_count: 1 }
+          - { route: Y, pattern_id: YYY, seq: 2, station_id: "8", trip_count: 1 }
+    expect:
+      rows:
+        - { route: Red, color: "#C60C30", text_color: "#FFFFFF", station_count: 2, pattern_count: 3, main_pattern_id: AAA, main_pattern_stop_count: 2 }
+        - { route: Y, color: "#565A5C", text_color: "#FFFFFF", station_count: 2, pattern_count: 1, main_pattern_id: YYY, main_pattern_stop_count: 2 }
