@@ -14,10 +14,7 @@ second_opinion:
       port: "{{ env_var('TRINO_PORT') | int }}"
       database: "{{ env_var('TRINO_CATALOG') }}"   # Trino's name for the Iceberg lake
       schema: staging         # default; each folder sets its own (dbt_project.yml)
-      # One at a time: the local catalog keeps its records in SQLite, which allows one writer. With 4
-      # threads, dbt's temporary test tables collide there and can jam the catalog for the processor
-      # too (seen 2026-12-10). Glue on AWS has no such limit, so prod keeps 4.
-      threads: 1
+      threads: 4              # safe because the local catalog uses one SQLite connection (docker-compose.yml)
     prod:
       type: athena
       region_name: "{{ env_var('AWS_REGION') }}"

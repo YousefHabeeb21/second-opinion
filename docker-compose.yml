@@ -45,6 +45,10 @@ services:
       CATALOG_URI: jdbc:sqlite:/home/iceberg/iceberg_catalog.db?journal_mode=WAL
       CATALOG_JDBC_USER: iceberg
       CATALOG_JDBC_PASSWORD: iceberg
+      # One SQLite connection. With the default pool of 2, two writes close together can leave one
+      # connection on a stale snapshot (SQLITE_BUSY_SNAPSHOT), and every later write through it fails
+      # until a restart. Seen 2026-12-10 when dbt and the processor wrote at the same time.
+      CATALOG_CLIENTS: "1"
       CATALOG_WAREHOUSE: s3://${LAKE_BUCKET}/warehouse
       CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
       CATALOG_S3_ENDPOINT: ${AWS_ENDPOINT_URL}

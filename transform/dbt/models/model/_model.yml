@@ -1,0 +1,133 @@
+version: 2
+
+# Model v1 (PLAN.md C5). Rebuilt by every `dbt build`; a new model_version per build day.
+models:
+  - name: int_segment_traversals
+    description: Every real trip between two neighbouring stations, from consecutive passages of one run.
+    columns:
+      - name: traversal_id
+        data_tests: [unique, not_null]
+      - name: travel_s
+        data_tests: [not_null]
+      - name: from_station_id
+        data_tests:
+          - relationships:
+              arguments: { to: ref('dim_stations'), field: station_id }
+      - name: to_station_id
+        data_tests:
+          - relationships:
+              arguments: { to: ref('dim_stations'), field: station_id }
+      - name: day_type
+        data_tests:
+          - accepted_values:
+              arguments: { values: [weekday, saturday, sunday] }
+
+  - name: model_segment_times
+    description: >
+      Travel time per segment (route, from_station_id -> to_station_id), day type and hour: p50, p80 and
+      the number of traversals behind them, from the 28 days before model_date. One version per build day.
+    data_tests:
+      - unique_combination:
+          arguments: { columns: [model_version, route, from_station_id, to_station_id, day_type, hour_of_day] }
+    columns:
+      - name: model_version
+        data_tests: [not_null]
+      - name: p50_s
+        description: Median seconds. Never null; the timetable's time when there is no data.
+        data_tests: [not_null]
+      - name: fallback_level
+        data_tests:
+          - accepted_values:
+              arguments: { values: [hour, hour_block, day_type, segment, schedule] }
+      - name: built_at
+        data_tests: [not_null]
+
+unit_tests:
+  - name: traversals_keep_only_real_neighbouring_steps
+    model: int_segment_traversals
+    description: >
+      Stations 1 -> 2 -> 3 -> 4 in the timetable. Run 801 is seen at 1, 2, then 4 (missed 3), then 4 again
+      after turning back. Only 1 -> 2 is a real step. Times are UTC in, Chicago day type and hour out.
+    given:
+      - input: ref('stg_station_passages')
+        rows:
+          # Wednesday 2026-12-09 13:59:00 UTC = 07:59 in Chicago
+          - { event_id: p1, route: Red, run_number: "801", station_id: "1", passed_at: "2026-12-09 13:59:00+00:00", uncertainty_s: 5 }
+          - { event_id: p2, route: Red, run_number: "801", station_id: "2", passed_at: "2026-12-09 14:00:30+00:00", uncertainty_s: 7 }
+          - { event_id: p3, route: Red, run_number: "801", station_id: "4", passed_at: "2026-12-09 14:05:00+00:00", uncertainty_s: 5 }
+          - { event_id: p4, route: Red, run_number: "801", station_id: "4", passed_at: "2026-12-09 14:20:00+00:00", uncertainty_s: 5 }
+          # another run, Saturday 2026-12-12 05:30 UTC = Friday 23:30 in Chicago: a weekday
+          - { event_id: q1, route: Red, run_number: "802", station_id: "2", passed_at: "2026-12-12 05:30:00+00:00", uncertainty_s: 1 }
+          - { event_id: q2, route: Red, run_number: "802", station_id: "3", passed_at: "2026-12-12 05:31:40+00:00", uncertainty_s: 1 }
+          # Sunday 2026-12-13 05:30 UTC = Saturday 23:30 in Chicago; Sunday 18:00 UTC = Sunday noon
+          - { event_id: s1, route: Red, run_number: "803", station_id: "1", passed_at: "2026-12-13 05:30:00+00:00", uncertainty_s: 1 }
+          - { event_id: s2, route: Red, run_number: "803", station_id: "2", passed_at: "2026-12-13 05:31:00+00:00", uncertainty_s: 1 }
+          - { event_id: u1, route: Red, run_number: "804", station_id: "3", passed_at: "2026-12-13 18:00:00+00:00", uncertainty_s: 1 }
+          - { event_id: u2, route: Red, run_number: "804", station_id: "4", passed_at: "2026-12-13 18:02:00+00:00", uncertainty_s: 1 }
+      - input: ref('dim_station_sequences')
+        rows:
+          - { route: Red, station_id: "1", next_station_id: "2" }
+          - { route: Red, station_id: "2", next_station_id: "3" }
+          - { route: Red, station_id: "3", next_station_id: "4" }
+          - { route: Red, station_id: "4", next_station_id: null }
+    expect:
+      rows:
+        - { traversal_id: p1, from_station_id: "1", to_station_id: "2", travel_s: 90, travel_uncertainty_s: 12, service_date: 2026-12-09, hour_of_day: 7, day_type: weekday }
+        - { traversal_id: q1, from_station_id: "2", to_station_id: "3", travel_s: 100, travel_uncertainty_s: 2, service_date: 2026-12-11, hour_of_day: 23, day_type: weekday }
+        - { traversal_id: s1, from_station_id: "1", to_station_id: "2", travel_s: 60, travel_uncertainty_s: 2, service_date: 2026-12-12, hour_of_day: 23, day_type: saturday }
+        - { traversal_id: u1, from_station_id: "3", to_station_id: "4", travel_s: 120, travel_uncertainty_s: 2, service_date: 2026-12-13, hour_of_day: 12, day_type: sunday }
+
+  - name: model_learns_only_from_the_window_and_falls_back
+    model: model_segment_times
+    description: >
+      Built for 2026-12-10 with at least 2 traversals per level. Segment 1 -> 2 has weekday data; 2 -> 3 has
+      none. Traversals that start or end on/after the build day, are older than 28 days, take 0 s or over 30 min must be ignored.
+    overrides:
+      vars: { model_date: "2026-12-10", git_sha: test, min_segment_samples: 2 }
+      macros: { is_incremental: false, build_timestamp: "timestamp '2026-12-10 03:00:00 UTC'" }
+    given:
+      - input: ref('int_segment_traversals')
+        rows:
+          # weekday 8 a.m.: 3 traversals -> the hour level (also hours 6-7, through the 6-9 a.m. block)
+          - { route: Red, from_station_id: "1", to_station_id: "2", to_passed_at: "2026-12-09 18:00:00+00:00", service_date: 2026-12-09, day_type: weekday, hour_of_day: 8, travel_s: 60 }
+          - { route: Red, from_station_id: "1", to_station_id: "2", to_passed_at: "2026-12-09 18:00:00+00:00", service_date: 2026-12-09, day_type: weekday, hour_of_day: 8, travel_s: 70 }
+          - { route: Red, from_station_id: "1", to_station_id: "2", to_passed_at: "2026-12-08 18:00:00+00:00", service_date: 2026-12-08, day_type: weekday, hour_of_day: 8, travel_s: 80 }
+          # single traversals at 2 a.m. and 10 a.m.: too few for their hour or block -> weekday level
+          - { route: Red, from_station_id: "1", to_station_id: "2", to_passed_at: "2026-12-09 18:00:00+00:00", service_date: 2026-12-09, day_type: weekday, hour_of_day: 2, travel_s: 50 }
+          - { route: Red, from_station_id: "1", to_station_id: "2", to_passed_at: "2026-11-12 18:00:00+00:00", service_date: 2026-11-12, day_type: weekday, hour_of_day: 10, travel_s: 100 }
+          # never used: the build day itself (look-ahead), the day after, 29 days back, over 30 minutes
+          - { route: Red, from_station_id: "1", to_station_id: "2", to_passed_at: "2026-12-10 18:00:00+00:00", service_date: 2026-12-10, day_type: weekday, hour_of_day: 8, travel_s: 999 }
+          - { route: Red, from_station_id: "1", to_station_id: "2", to_passed_at: "2026-12-11 18:00:00+00:00", service_date: 2026-12-11, day_type: weekday, hour_of_day: 8, travel_s: 999 }
+          - { route: Red, from_station_id: "1", to_station_id: "2", to_passed_at: "2026-11-11 18:00:00+00:00", service_date: 2026-11-11, day_type: weekday, hour_of_day: 8, travel_s: 999 }
+          - { route: Red, from_station_id: "1", to_station_id: "2", to_passed_at: "2026-12-09 18:00:00+00:00", service_date: 2026-12-09, day_type: weekday, hour_of_day: 8, travel_s: 2000 }
+          # zero seconds (two readings at once): not a trip
+          - { route: Red, from_station_id: "1", to_station_id: "2", to_passed_at: "2026-12-09 18:00:00+00:00", service_date: 2026-12-09, day_type: weekday, hour_of_day: 8, travel_s: 0 }
+          # left 23:55 the night before the build day but arrived after midnight (06:05 UTC = 00:05 Chicago on 12-10)
+          - { route: Red, from_station_id: "1", to_station_id: "2", to_passed_at: "2026-12-10 06:05:00+00:00", service_date: 2026-12-09, day_type: weekday, hour_of_day: 23, travel_s: 600 }
+      - input: ref('dim_station_sequences')
+        rows:
+          - { route: Red, station_id: "1", next_station_id: "2", scheduled_s_to_next: 90, trip_count: 10 }
+          - { route: Red, station_id: "2", next_station_id: "3", scheduled_s_to_next: 200, trip_count: 10 }
+          - { route: Red, station_id: "3", next_station_id: null, scheduled_s_to_next: null, trip_count: 10 }
+    expect:
+      format: sql
+      rows: |
+        -- weekday data {50, 60, 70, 80, 100}: p50 70, p80 100. Saturday/Sunday use all of it (segment level).
+        select 'Red' as route, '1' as from_station_id, '2' as to_station_id, day_type, hour_of_day,
+            case when day_type <> 'weekday' then 'segment'
+                 when hour_of_day = 8 then 'hour'
+                 when hour_of_day in (6, 7) then 'hour_block'
+                 else 'day_type' end as fallback_level,
+            70e0 as p50_s,
+            case when day_type = 'weekday' and hour_of_day between 6 and 8 then 80e0 else 100e0 end as p80_s,
+            cast(case when day_type = 'weekday' and hour_of_day between 6 and 8 then 3 else 5 end as bigint) as n,
+            '2026-12-10-test' as model_version,
+            date '2026-12-10' as model_date,
+            timestamp '2026-12-10 03:00:00 UTC' as built_at
+        from unnest(array['weekday', 'saturday', 'sunday']) as d (day_type)
+        cross join unnest(sequence(0, 23)) as h (hour_of_day)
+        union all
+        -- no data at all: the timetable's 200 s, no spread, no samples
+        select 'Red', '2', '3', day_type, hour_of_day, 'schedule', 200e0, null, cast(0 as bigint), '2026-12-10-test', date '2026-12-10', timestamp '2026-12-10 03:00:00 UTC'
+        from unnest(array['weekday', 'saturday', 'sunday']) as d (day_type)
+        cross join unnest(sequence(0, 23)) as h (hour_of_day)

@@ -5,11 +5,14 @@ ENV ?= dev
 ENV_FILE := .env.$(ENV)
 COMPOSE := docker compose --progress quiet --env-file $(ENV_FILE)
 TF_LOCAL := infra/terraform/envs/local
+# Commit of the dbt SQL, for model_version (PLAN.md C5). "-dirty" if transform/dbt has any uncommitted or
+# untracked change (git describe --dirty misses untracked files, e.g. a brand-new model).
+GIT_SHA := $(shell git rev-parse --short=7 HEAD 2>/dev/null || echo nogit)$(if $(shell git status --porcelain -- transform/dbt 2>/dev/null),-dirty,)
 
 .DEFAULT_GOAL := help
 .PHONY: help up down clean ps logs env-check local-guard wait-floci tf-local tf awsl bootstrap check fmt validate lint \
         test-go ingest-build synth replay ingest ingest-stop stream-stats redrive \
-        test-py processor processor-stop lake-stats gtfs dbt dbt-build hooks
+        test-py processor processor-stop lake-stats gtfs dbt dbt-build dbt-tmp-clean hooks
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-12s\033[0m %s\n",$$1,$$2}'
@@ -138,13 +141,22 @@ gtfs: env-check ## Load CTA's GTFS rail timetable into ref.gtfs_* (skips a feed 
 # Runs in a one-shot container against Trino. It only reads raw.* and ref.*, and writes its own schemas.
 dbt: env-check ## Run any dbt command, e.g. make dbt ARGS="build" or ARGS="source freshness"
 	$(COMPOSE) build -q dbt
-	$(COMPOSE) run --rm -T dbt $(ARGS)
+	$(COMPOSE) run --rm -T -e DBT_GIT_SHA=$(GIT_SHA) dbt $(ARGS)
 
 dbt-build: env-check ## Build and test every dbt model (dbt build)
 	@$(MAKE) --no-print-directory dbt ARGS="build"
 
+dbt-tmp-clean: env-check local-guard ## Drop *__dbt_tmp tables a failed dbt unit test left behind (they block the next run)
+	@test -n "$(TRINO_CATALOG)" -a -n "$(NS)" -a -n "$(REF_NS)" || { echo "TRINO_CATALOG, ICEBERG_NAMESPACE or REF_NAMESPACE missing in $(ENV_FILE)"; exit 1; }
+	@# Never touches the data namespaces (raw, ref); '\' escapes LIKE's "_" wildcard.
+	@for t in $$($(COMPOSE) exec -T trino trino --output-format TSV --execute \
+	  "SELECT table_schema || '.' || table_name FROM $(TRINO_CATALOG).information_schema.tables WHERE table_name LIKE '%\_\_dbt\_tmp' ESCAPE '\' AND table_schema NOT IN ('$(NS)', '$(REF_NS)', 'information_schema')" 2>/dev/null); do \
+	  echo "drop $$t"; $(COMPOSE) exec -T trino trino --execute "DROP TABLE $(TRINO_CATALOG).$$t" 2>&1 | grep -v -e jline -e 'dumb terminal'; done
+
 # The namespace comes from the env file, like everything else (PLAN.md B3).
 NS = $(shell sed -n 's/^ICEBERG_NAMESPACE=\([A-Za-z0-9_]*\).*/\1/p' $(ENV_FILE))
+TRINO_CATALOG = $(shell sed -n 's/^TRINO_CATALOG=\([A-Za-z0-9_]*\).*/\1/p' $(ENV_FILE))
+REF_NS = $(shell sed -n 's/^REF_NAMESPACE=\([A-Za-z0-9_]*\).*/\1/p' $(ENV_FILE))
 
 lake-stats: env-check ## Row counts in the raw Iceberg tables, via Trino
 	@test -n "$(NS)" || { echo "ICEBERG_NAMESPACE missing in $(ENV_FILE)"; exit 1; }

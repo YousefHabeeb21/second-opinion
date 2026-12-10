@@ -20,6 +20,17 @@ models:
       +schema: marts
       +materialized: table  # small reference tables, rebuilt whole on every build
       +table_type: iceberg  # dbt-athena would make Hive tables otherwise; the processor reads these with pyiceberg (P4)
+    model:
+      +schema: model
+      +materialized: table
+      +table_type: iceberg
+
+vars:
+  # Model v1 settings (PLAN.md C5). Override one for a run with --vars '{min_segment_samples: 30}'.
+  model_window_days: 28       # learn from this many days before the build date
+  min_segment_samples: 20     # fewer traversals than this at a level -> fall back to the next, broader level
+  max_segment_seconds: 1800   # longer than 30 min between two neighbouring stations is not travel
+  cta_timezone: America/Chicago  # CTA's clock: day types and hours use it
 
 flags:
   # dbt-trino's future default; set now to silence its warning. Local Trino uses plain http (no certificate).
