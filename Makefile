@@ -159,11 +159,11 @@ TRINO_CATALOG = $(shell sed -n 's/^TRINO_CATALOG=\([A-Za-z0-9_]*\).*/\1/p' $(ENV
 REF_NS = $(shell sed -n 's/^REF_NAMESPACE=\([A-Za-z0-9_]*\).*/\1/p' $(ENV_FILE))
 
 lake-stats: env-check ## Row counts in the raw Iceberg tables, via Trino
-	@test -n "$(NS)" || { echo "ICEBERG_NAMESPACE missing in $(ENV_FILE)"; exit 1; }
+	@test -n "$(NS)" -a -n "$(TRINO_CATALOG)" || { echo "ICEBERG_NAMESPACE or TRINO_CATALOG missing in $(ENV_FILE)"; exit 1; }
 	@$(COMPOSE) exec -T trino trino --output-format ALIGNED --execute "\
-	  SELECT 'train_positions' AS tbl, count(*) AS rows, count(DISTINCT event_id) AS distinct_ids FROM iceberg.$(NS).train_positions \
-	  UNION ALL SELECT 'cta_predictions', count(*), count(DISTINCT event_id) FROM iceberg.$(NS).cta_predictions \
-	  UNION ALL SELECT 'station_passages', count(*), count(DISTINCT event_id) FROM iceberg.$(NS).station_passages" 2>/dev/null
+	  SELECT 'train_positions' AS tbl, count(*) AS rows, count(DISTINCT event_id) AS distinct_ids FROM $(TRINO_CATALOG).$(NS).train_positions \
+	  UNION ALL SELECT 'cta_predictions', count(*), count(DISTINCT event_id) FROM $(TRINO_CATALOG).$(NS).cta_predictions \
+	  UNION ALL SELECT 'station_passages', count(*), count(DISTINCT event_id) FROM $(TRINO_CATALOG).$(NS).station_passages" 2>/dev/null
 
 # ── Safety ───────────────────────────────────────────────────────────────
 hooks: ## Once per clone: refuse commits that contain secrets (runs scripts/check_secrets.sh)

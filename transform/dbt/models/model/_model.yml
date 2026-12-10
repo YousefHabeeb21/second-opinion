@@ -83,7 +83,7 @@ unit_tests:
       Built for 2026-12-10 with at least 2 traversals per level. Segment 1 -> 2 has weekday data; 2 -> 3 has
       none. Traversals that start or end on/after the build day, are older than 28 days, take 0 s or over 30 min must be ignored.
     overrides:
-      vars: { model_date: "2026-12-10", git_sha: test, min_segment_samples: 2 }
+      vars: { model_date: "2026-12-10", git_sha: test, min_segment_samples: 2, data_source: live }
       macros: { is_incremental: false, build_timestamp: "timestamp '2026-12-10 03:00:00 UTC'" }
     given:
       - input: ref('int_segment_traversals')

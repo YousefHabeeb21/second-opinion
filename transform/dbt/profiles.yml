@@ -18,7 +18,8 @@ second_opinion:
     prod:
       type: athena
       region_name: "{{ env_var('AWS_REGION') }}"
-      s3_staging_dir: "{{ env_var('ATHENA_RESULTS_S3') }}"
+      s3_staging_dir: "{{ env_var('ATHENA_RESULTS_S3') }}"   # query results only (expire by lifecycle rule)
+      s3_data_dir: "s3://{{ env_var('LAKE_BUCKET') }}/warehouse/"   # table data lives in the lake, like the processor's
       work_group: "{{ env_var('ATHENA_WORKGROUP') }}"
       database: awsdatacatalog   # Athena's fixed name for the Glue catalog
       schema: staging
