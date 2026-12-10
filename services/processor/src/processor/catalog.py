@@ -12,11 +12,11 @@ from pyiceberg.catalog import Catalog, load_catalog
 from pyiceberg.exceptions import NamespaceAlreadyExistsError
 from pyiceberg.table import Table
 
-from processor.config import Settings
-from processor.tables import ALL
+from processor.config import LakeSettings
+from processor.tables import ALL, TableDef
 
 
-def file_io_properties(s: Settings) -> dict[str, str]:
+def file_io_properties(s: LakeSettings) -> dict[str, str]:
     """Settings for pyiceberg's S3 file layer (pyarrow). Unlike boto3 and the Go SDK, it doesn't read
     AWS_ENDPOINT_URL by itself, so pass the same setting through. Unset = real S3. Without this, dev
     writes would go to real AWS with the dummy test keys (and be refused)."""
@@ -26,7 +26,7 @@ def file_io_properties(s: Settings) -> dict[str, str]:
     return props
 
 
-def make_catalog(s: Settings) -> Catalog:
+def make_catalog(s: LakeSettings) -> Catalog:
     props: dict[str, Any] = file_io_properties(s)
     if s.catalog_type == "rest":
         props.update(type="rest", uri=s.catalog_uri)
@@ -35,12 +35,13 @@ def make_catalog(s: Settings) -> Catalog:
     return load_catalog("second_opinion", **props)
 
 
-def ensure_tables(catalog: Catalog, namespace: str) -> dict[str, Table]:
-    """Create the namespace and raw tables if they don't exist yet; return them by name."""
+def ensure_tables(catalog: Catalog, namespace: str, defs: tuple[TableDef, ...] = ALL) -> dict[str, Table]:
+    """Create the namespace and tables if they don't exist yet; return them by name.
+    Defaults to the processor's raw tables; the GTFS loader passes its ref tables."""
     with contextlib.suppress(NamespaceAlreadyExistsError):
         catalog.create_namespace(namespace)
     tables = {}
-    for t in ALL:
+    for t in defs:
         tables[t.name] = catalog.create_table_if_not_exists(
             f"{namespace}.{t.name}", schema=t.schema, partition_spec=t.spec
         )

@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from processor.config import Settings
+from processor.config import GtfsSettings, Settings
 
 DEV = {
     "APP_ENV": "dev",
@@ -43,3 +43,33 @@ def test_reports_every_problem(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(ValidationError) as e:
         Settings()
     assert {err["loc"][0] for err in e.value.errors()} >= {"catalog_type", "iceberg_commit_seconds"}
+
+
+GTFS = {
+    "APP_ENV": "dev",
+    "AWS_REGION": "us-east-2",
+    "AWS_ENDPOINT_URL": "http://floci:4566",
+    "CATALOG_TYPE": "rest",
+    "CATALOG_URI": "http://iceberg-rest:8181",
+    "GTFS_STATIC_URL": "https://example.test/google_transit.zip",
+    "REF_NAMESPACE": "ref",
+}
+
+
+def test_gtfs_settings_need_only_lake_and_feed(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The loader must start without the processor's stream and table settings.
+    for k in DEV:
+        monkeypatch.delenv(k, raising=False)
+    for k, v in GTFS.items():
+        monkeypatch.setenv(k, v)
+    s = GtfsSettings()
+    assert "ns=ref" in s.banner()
+    assert "feed=https://example.test/google_transit.zip" in s.banner()
+
+
+def test_gtfs_settings_require_the_feed_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    for k, v in GTFS.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.delenv("GTFS_STATIC_URL")
+    with pytest.raises(ValidationError, match="gtfs_static_url"):
+        GtfsSettings()

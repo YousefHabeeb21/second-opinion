@@ -12,7 +12,10 @@ from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class Settings(BaseSettings):
+class LakeSettings(BaseSettings):
+    """What every program that reads or writes the lake needs: where AWS is and which catalog to use.
+    The processor and the GTFS loader each add their own settings on top."""
+
     model_config = SettingsConfigDict(case_sensitive=False, extra="ignore")
 
     app_env: Literal["dev", "hybrid", "prod"]
@@ -20,28 +23,50 @@ class Settings(BaseSettings):
     # Read by boto3 by itself. Also handed to pyiceberg's file layer, which doesn't read it (catalog.py).
     aws_endpoint_url: str | None = None
 
+    catalog_type: Literal["rest", "glue"]
+    catalog_uri: str | None = None
+
+    @model_validator(mode="after")
+    def _rest_needs_uri(self) -> LakeSettings:
+        if self.catalog_type == "rest" and not self.catalog_uri:
+            raise ValueError("CATALOG_URI is required when CATALOG_TYPE=rest")
+        return self
+
+    def catalog_label(self) -> str:
+        return f"{self.catalog_type}({self.catalog_uri})" if self.catalog_type == "rest" else "glue"
+
+
+class Settings(LakeSettings):
+    """The processor's settings."""
+
     cta_events_stream: str = Field(min_length=1)
     lake_bucket: str = Field(min_length=1)
     live_table_name: str = Field(min_length=1)
     status_table_name: str = Field(min_length=1)
 
-    catalog_type: Literal["rest", "glue"]
-    catalog_uri: str | None = None
     iceberg_namespace: str = Field(min_length=1)
     iceberg_commit_seconds: int = Field(gt=0)
     health_port: int = Field(gt=0, le=65535)
 
-    @model_validator(mode="after")
-    def _rest_needs_uri(self) -> Settings:
-        if self.catalog_type == "rest" and not self.catalog_uri:
-            raise ValueError("CATALOG_URI is required when CATALOG_TYPE=rest")
-        return self
-
     def banner(self) -> str:
         where = self.aws_endpoint_url or f"AWS {self.aws_region}"
-        catalog = f"{self.catalog_type}({self.catalog_uri})" if self.catalog_type == "rest" else "glue"
+        catalog = self.catalog_label()
         return (
             f"[processor] APP_ENV={self.app_env} | stream={self.cta_events_stream} @ {where} | "
             f"lake=s3://{self.lake_bucket} | catalog={catalog} ns={self.iceberg_namespace} | "
             f"state={self.live_table_name} | commit every {self.iceberg_commit_seconds}s"
+        )
+
+
+class GtfsSettings(LakeSettings):
+    """The GTFS loader's settings (processor.gtfs)."""
+
+    gtfs_static_url: str = Field(min_length=1)
+    ref_namespace: str = Field(min_length=1)
+
+    def banner(self) -> str:
+        where = self.aws_endpoint_url or f"AWS {self.aws_region}"
+        return (
+            f"[gtfs] APP_ENV={self.app_env} | feed={self.gtfs_static_url} | lake @ {where} | "
+            f"catalog={self.catalog_label()} ns={self.ref_namespace}"
         )
