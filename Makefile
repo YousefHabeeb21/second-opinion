@@ -12,7 +12,7 @@ GIT_SHA := $(shell git rev-parse --short=7 HEAD 2>/dev/null || echo nogit)$(if $
 .DEFAULT_GOAL := help
 .PHONY: help up down clean ps logs env-check local-guard wait-floci tf-local tf awsl bootstrap check fmt validate lint \
         test-go ingest-build synth replay ingest ingest-stop stream-stats redrive \
-        test-py processor processor-stop lake-stats gtfs dbt dbt-build dbt-tmp-clean hooks
+        test-py processor processor-stop lake-stats gtfs model-publish dbt dbt-build dbt-tmp-clean hooks
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-12s\033[0m %s\n",$$1,$$2}'
@@ -136,6 +136,12 @@ processor-stop: env-check ## Stop the processor (it flushes first)
 gtfs: env-check ## Load CTA's GTFS rail timetable into ref.gtfs_* (skips a feed already loaded; GTFS_ARGS=--force)
 	$(COMPOSE) build -q processor
 	$(COMPOSE) run --rm -T processor python -m processor.gtfs $(GTFS_ARGS)
+
+# P4: write the live model (model.segment_times + station order) as JSON for the processor (PLAN.md C5).
+# --no-deps: never start or recreate the stack around it (the real-data run is live). P5's publish DAG runs the same.
+model-publish: env-check ## Publish today's model to s3://SERVING_BUCKET/model/ (PUBLISH_ARGS=--dry-run to only check)
+	$(COMPOSE) build -q processor
+	$(COMPOSE) run --rm -T --no-deps processor python -m processor.publish_model $(PUBLISH_ARGS)
 
 # ── P3: dbt (SQL models + tests) ─────────────────────────────────────────
 # Runs in a one-shot container against Trino. It only reads raw.* and ref.*, and writes its own schemas.

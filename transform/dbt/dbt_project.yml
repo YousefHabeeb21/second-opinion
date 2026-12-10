@@ -10,18 +10,19 @@ macro-paths: ["macros"]
 test-paths: ["tests"]
 
 # Which events count (live or replay) comes from the DATA_SOURCE setting: see macros/data_source.sql.
+# Schema names come from the env file too (PLAN.md B3), because the model publisher (Python) reads them.
 
 models:
   second_opinion:
     staging:
-      +schema: staging
+      +schema: "{{ env_var('STAGING_NAMESPACE') }}"
       +materialized: view   # thin cleaning layer: always current, no copies of the data
     dims:
-      +schema: marts
+      +schema: "{{ env_var('MARTS_NAMESPACE') }}"
       +materialized: table  # small reference tables, rebuilt whole on every build
       +table_type: iceberg  # dbt-athena would make Hive tables otherwise; the processor reads these with pyiceberg (P4)
     model:
-      +schema: model
+      +schema: "{{ env_var('MODEL_NAMESPACE') }}"
       +materialized: table
       +table_type: iceberg
 

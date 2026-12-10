@@ -70,3 +70,21 @@ class GtfsSettings(LakeSettings):
             f"[gtfs] APP_ENV={self.app_env} | feed={self.gtfs_static_url} | lake @ {where} | "
             f"catalog={self.catalog_label()} ns={self.ref_namespace}"
         )
+
+
+class PublishSettings(LakeSettings):
+    """The model publisher's settings (processor.publish_model). It reads dbt's tables and writes the
+    model file the processor loads, so it needs dbt's schema names and the serving bucket."""
+
+    data_source: Literal["live", "replay"]
+    model_namespace: str = Field(min_length=1)
+    marts_namespace: str = Field(min_length=1)
+    serving_bucket: str = Field(min_length=1)
+
+    def banner(self) -> str:
+        where = self.aws_endpoint_url or f"AWS {self.aws_region}"
+        return (
+            f"[publish-model] APP_ENV={self.app_env} source={self.data_source} | catalog={self.catalog_label()} "
+            f"reads {self.model_namespace}.segment_times + {self.marts_namespace}.dim_station_sequences | "
+            f"writes s3://{self.serving_bucket}/model/ @ {where}"
+        )
