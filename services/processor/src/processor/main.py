@@ -16,7 +16,7 @@ import logging
 import signal
 import sys
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import boto3
@@ -24,14 +24,15 @@ from pydantic import ValidationError
 
 from processor.catalog import ensure_tables, make_catalog
 from processor.config import Settings
-from processor.core import SeenIDs, process_batch
+from processor.core import Predictor, SeenIDs, process_batch
 from processor.flush import Flusher
 from processor.health import Health, serve
 from processor.kinesis_reader import KinesisReader, StreamMissing
+from processor.model import ModelStore
 from processor.sinks import IcebergSink, QuarantineSink
 from processor.state import StateStore
 from processor.status import StatusStore
-from processor.tables import CTA_PREDICTIONS, STATION_PASSAGES, TRAIN_POSITIONS
+from processor.tables import CTA_PREDICTIONS, MODEL_PREDICTIONS, STATION_PASSAGES, TRAIN_POSITIONS
 
 log = logging.getLogger("processor")
 POLL_SECONDS = 1.0  # idle wait between reads (PLAN.md C6.2)
@@ -89,6 +90,8 @@ def main() -> int:
     checkpoints, epoch = status.load_checkpoints()
     reader = KinesisReader(kinesis, cfg.cta_events_stream, checkpoints, epoch)
     seen = SeenIDs()
+    models = ModelStore(s3, cfg.serving_bucket, cfg.data_source, timedelta(minutes=cfg.model_refresh_minutes))
+    scored, horizon = cfg.scored_station_ids(), timedelta(minutes=cfg.prediction_horizon_max_min)
     log.info("started", extra={"trains_restored": len(states.trains), "checkpoints": reader.checkpoints})
 
     health = Health(cfg.iceberg_commit_seconds)
@@ -101,6 +104,8 @@ def main() -> int:
         "passages": 0,
         "passages_skipped_gap": 0,
         "glitches": 0,
+        "model_predictions": 0,
+        "not_predicted": 0,
     }
     flusher = Flusher(iceberg, quarantine, state_store, status, reader, states)
     last_flush = time.monotonic()
@@ -110,7 +115,8 @@ def main() -> int:
         report = flusher.flush(datetime.now(UTC), totals, final)
         last_flush = time.monotonic()
         health.last_flush_ok = last_flush
-        health.info = {"lag_ms": reader.lag_ms, "trains": len(states.trains), **totals}
+        model_version = models.model.version if models.model else None
+        health.info = {"lag_ms": reader.lag_ms, "trains": len(states.trains), "model_version": model_version, **totals}
         log.info(
             "flushed",
             extra={
@@ -134,10 +140,13 @@ def main() -> int:
 
         if batch:
             now = datetime.now(UTC)
-            res = process_batch([r["Data"] for _, r in batch], states, seen, now)
+            model = models.refresh(now)
+            predictor = Predictor(model, cfg.data_source, scored, horizon) if model else None
+            res = process_batch([r["Data"] for _, r in batch], states, seen, now, predictor)
             iceberg.add(TRAIN_POSITIONS.name, res.positions)
             iceberg.add(CTA_PREDICTIONS.name, res.predictions)
             iceberg.add(STATION_PASSAGES.name, res.passages)
+            iceberg.add(MODEL_PREDICTIONS.name, res.model_predictions)
             quarantine.add(res.quarantined, now)
             totals["records_in"] += len(batch)
             totals["duplicates"] += res.duplicates
@@ -146,6 +155,8 @@ def main() -> int:
             totals["passages"] += len(res.passages)
             totals["passages_skipped_gap"] += res.passages_skipped_gap
             totals["glitches"] += res.glitches
+            totals["model_predictions"] += len(res.model_predictions)
+            totals["not_predicted"] += sum(res.not_predicted.values())
 
         if time.monotonic() - last_flush >= cfg.iceberg_commit_seconds:
             try:

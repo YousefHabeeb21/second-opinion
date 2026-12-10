@@ -16,6 +16,8 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from processor.events import CtaPrediction, InvalidEvent, TrainPosition, parse
+from processor.model import Model, predict, prediction_rows
+from processor.modelfile import chicago_today
 from processor.state import States, TrainState
 
 # If the readings either side of a passage are further apart than this (the train vanished from the
@@ -55,17 +57,31 @@ class BatchResult:
     positions: list[dict[str, Any]] = field(default_factory=list)
     predictions: list[dict[str, Any]] = field(default_factory=list)
     passages: list[dict[str, Any]] = field(default_factory=list)
+    model_predictions: list[dict[str, Any]] = field(default_factory=list)
     quarantined: list[Quarantined] = field(default_factory=list)
     duplicates: int = 0
     stale: int = 0
     passages_skipped_gap: int = 0
     glitches: int = 0
+    not_predicted: dict[str, int] = field(default_factory=dict)  # why a reading got no path: reason -> count
 
 
-def process_batch(records: list[bytes], states: States, seen: SeenIDs, now: datetime) -> BatchResult:
+@dataclass(frozen=True)
+class Predictor:
+    """What step 4 needs (PLAN.md C6.2): the model, which source's trains to predict, where and how far ahead."""
+
+    model: Model
+    data_source: str
+    scored: frozenset[str]
+    horizon: timedelta
+
+
+def process_batch(
+    records: list[bytes], states: States, seen: SeenIDs, now: datetime, predictor: Predictor | None = None
+) -> BatchResult:
     """Validate, dedupe and process one batch. Mutates states and seen; returns rows to write."""
     res = BatchResult()
-    positions: list[TrainPosition] = []
+    positions: list[tuple[TrainPosition, bool]] = []  # (reading, is a repeat of one already seen)
 
     for raw in records:
         try:
@@ -75,34 +91,71 @@ def process_batch(records: list[bytes], states: States, seen: SeenIDs, now: date
             continue
         if not seen.check_and_add(ev.event_id):
             res.duplicates += 1
+            # A repeat reading is not stored again, but it still means "at this poll, the train was
+            # here": we predict again, so there's an answer at every poll to pair with CTA's (C4).
+            if isinstance(ev, TrainPosition):
+                positions.append((ev, True))
             continue
         if isinstance(ev, TrainPosition):
-            positions.append(ev)
+            positions.append((ev, False))
         else:
             res.predictions.append(prediction_row(ev, now))
 
     # Each train's readings in CTA reading order, so a batch that arrived shuffled is handled the same.
-    positions.sort(key=lambda p: (p.route, p.run_number, p.predicted_at))
-    for p in positions:
-        apply_position(p, states, res, now)
+    # Predictions are made right after each reading is applied, so they never use a later reading.
+    positions.sort(key=lambda x: (x[0].route, x[0].run_number, x[0].predicted_at, x[0].polled_at))
+    for p, repeat in positions:
+        current = is_current(p, states) if repeat else apply_position(p, states, res, now)
+        if current and predictor is not None:
+            predict_for(p, states, predictor, res, now)
     return res
 
 
-def apply_position(p: TrainPosition, states: States, res: BatchResult, now: datetime) -> None:
+def is_current(p: TrainPosition, states: States) -> bool:
+    """A repeat reading describes the train's latest known state (not an old one re-delivered)."""
+    s = states.trains.get((p.source or "live", p.route, p.run_number))
+    return s is not None and s.last_predicted_at == p.predicted_at
+
+
+def predict_for(p: TrainPosition, states: States, predictor: Predictor, res: BatchResult, now: datetime) -> None:
+    s = states.trains[(p.source or "live", p.route, p.run_number)]
+    if s.source != predictor.data_source:
+        return  # the other source's trains (a replay during the live run) never use this model
+    if predictor.data_source == "live" and predictor.model.model_date > chicago_today(p.polled_at).isoformat():
+        # Catching up on a backlog (e.g. after downtime over midnight): this model learned from the day of this
+        # reading, so using it would be look-ahead (PLAN.md C5). Replay keeps a recording's old dates, so the
+        # rule applies to live data only.
+        res.not_predicted["model_newer_than_reading"] = res.not_predicted.get("model_newer_than_reading", 0) + 1
+        return
+    preds, reason = predict(predictor.model, s, p, predictor.scored, predictor.horizon)
+    if reason is not None:
+        res.not_predicted[reason] = res.not_predicted.get(reason, 0) + 1
+    res.model_predictions.extend(prediction_rows(predictor.model, s, p, preds, now))
+
+
+def apply_position(p: TrainPosition, states: States, res: BatchResult, now: datetime) -> bool:
+    """Apply one new reading. True if it is now the train's latest reading (so it can be predicted from)."""
     key = (p.source or "live", p.route, p.run_number)
     s = states.trains.get(key)
 
     if s is None:  # first time we see this train: nothing to compare with yet
         states.put(_new_state(p))
         res.positions.append(position_row(p, now))
-        return
+        return True
 
-    if p.predicted_at <= s.last_predicted_at:
-        # Older than (or the same as) what we already know: arrived out of order. The row is still
+    if p.predicted_at == s.last_predicted_at:
+        # The train's latest reading again, not seen as a repeat because the id memory starts empty after
+        # a restart. Not stale: it is still current, so it can be predicted from. (The row is a duplicate
+        # for history; dbt removes it by event_id.)
+        res.positions.append(position_row(p, now))
+        return True
+
+    if p.predicted_at < s.last_predicted_at:
+        # Older than what we already know: arrived out of order. The row is still
         # kept for history, but it must not move the train backwards.
         res.stale += 1
         res.positions.append(position_row(p, now))
-        return
+        return False
 
     res.positions.append(position_row(p, now))
 
@@ -128,6 +181,7 @@ def apply_position(p: TrainPosition, states: States, res: BatchResult, now: date
     s.last_predicted_at = p.predicted_at
     s.lat, s.lon, s.heading = p.lat, p.lon, p.heading
     states.dirty.add(key)
+    return True
 
 
 def _new_state(p: TrainPosition) -> TrainState:

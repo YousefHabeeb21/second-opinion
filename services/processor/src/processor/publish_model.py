@@ -20,7 +20,6 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
-from zoneinfo import ZoneInfo
 
 import boto3
 from pydantic import ValidationError
@@ -28,38 +27,24 @@ from pyiceberg.expressions import EqualTo, GreaterThanOrEqual
 
 from processor.catalog import make_catalog
 from processor.config import PublishSettings
+from processor.modelfile import (
+    DAY_TYPES,
+    FORMAT_VERSION,
+    HOURS,
+    as_utc,
+    chicago_today,
+    is_from_source,
+    model_key,
+    pointer_key,
+)
 
 if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client
     from pyiceberg.catalog import Catalog
 
-# CTA's clock: "today" and day types are Chicago dates (same as the dbt var cta_timezone and Go's model.Chicago).
-CTA_TZ = ZoneInfo("America/Chicago")
-DAY_TYPES = ("weekday", "saturday", "sunday")
-HOURS = 24
-FORMAT_VERSION = 1  # bump when the file's shape changes; the processor refuses a format it doesn't know
 # How far back to look for versions: the table keeps every night's model, and only recent ones can be live.
 # Each version is its own partition, so older files are skipped without being read.
 VERSION_LOOKBACK_DAYS = 14
-
-
-def model_key(model_version: str) -> str:
-    return f"model/{model_version}.json"
-
-
-def pointer_key(data_source: str) -> str:
-    """One pointer per source, so a replay publish can never re-point the live processor."""
-    return f"model/current-{data_source}.json"
-
-
-def chicago_today(now: datetime) -> date:
-    """The CTA calendar date. A nightly publish at 03:00 UTC is still the previous day in Chicago."""
-    return now.astimezone(CTA_TZ).date()
-
-
-def as_utc(t: datetime) -> datetime:
-    """Timestamps from the lake are UTC; one without a zone (some engines drop it) is treated as UTC, not local."""
-    return t.replace(tzinfo=UTC) if t.tzinfo is None else t.astimezone(UTC)
 
 
 class ModelInvalid(Exception):
@@ -71,12 +56,6 @@ class Version:
     model_version: str
     model_date: date
     built_at: datetime
-
-
-def is_from_source(model_version: str, data_source: str) -> bool:
-    """dbt adds "-replay" to versions trained on replay data (macros/model_version.sql), so a live
-    publish can never pick a practice model, and the other way round."""
-    return model_version.endswith("-replay") == (data_source == "replay")
 
 
 def is_reproducible(model_version: str) -> bool:
@@ -120,12 +99,17 @@ def latest_builds(rows: list[dict[str, Any]]) -> list[Version]:
 
 
 def build_document(
-    version: Version, segment_rows: list[dict[str, Any]], pattern_rows: list[dict[str, Any]], published_at: datetime
+    version: Version,
+    segment_rows: list[dict[str, Any]],
+    pattern_rows: list[dict[str, Any]],
+    stop_rows: list[dict[str, Any]],
+    published_at: datetime,
 ) -> dict[str, Any]:
     """Shape the rows into the file the processor reads, checking it is complete.
 
     segments: {route: {"<from>><to>": {"weekday": [24 p50 seconds], "saturday": [...], "sunday": [...]}}}
     patterns: each route's station lists in order, with the platform (stop_id) of every stop.
+    stop_stations: {platform stop_id: station_id}, to read the live feed's destination_stop_id.
     """
     grid: dict[tuple[str, str, str], dict[str, list[float | None]]] = defaultdict(
         lambda: {d: [None] * HOURS for d in DAY_TYPES}
@@ -176,6 +160,7 @@ def build_document(
         "day_types": list(DAY_TYPES),
         "segments": dict(segments),
         "patterns": patterns,
+        "stop_stations": {r["stop_id"]: r["station_id"] for r in stop_rows},
     }
 
 
@@ -189,15 +174,18 @@ def steps_without_times(doc: dict[str, Any]) -> int:
     return missing
 
 
+Rows = list[dict[str, Any]]
+
+
 def read_model(
     catalog: Catalog, cfg: PublishSettings, today: date, *, allow_dirty: bool
-) -> tuple[Version | None, list[dict[str, Any]], list[dict[str, Any]]]:
+) -> tuple[Version | None, Rows, Rows, Rows]:
     """Pick the live version and read its rows. Both reads of segment_times use the same snapshot, so a
     rebuild landing in between can't mix one build's built_at with another's rows."""
     seg = catalog.load_table(f"{cfg.model_namespace}.segment_times")
     snapshot = seg.current_snapshot()
     if snapshot is None:
-        return None, [], []
+        return None, [], [], []
     recent = GreaterThanOrEqual("model_date", (today - timedelta(days=VERSION_LOOKBACK_DAYS)).isoformat())  # type: ignore[call-arg]  # see gtfs.version_filter
     builds = (
         seg.scan(
@@ -212,7 +200,7 @@ def read_model(
     )
     chosen = pick_live_version(latest_builds(builds.to_pylist()), today, cfg.data_source, allow_dirty=allow_dirty)
     if chosen is None:
-        return None, [], []
+        return None, [], [], []
     segment_rows = (
         seg.scan(
             row_filter=EqualTo("model_version", chosen.model_version),  # type: ignore[call-arg]  # see gtfs.version_filter
@@ -230,7 +218,13 @@ def read_model(
         .to_arrow()
         .to_pylist()
     )
-    return chosen, segment_rows, pattern_rows
+    stop_rows = (
+        catalog.load_table(f"{cfg.marts_namespace}.dim_stops")
+        .scan(selected_fields=("stop_id", "station_id"))
+        .to_arrow()
+        .to_pylist()
+    )
+    return chosen, segment_rows, pattern_rows, stop_rows
 
 
 def write(s3: S3Client, bucket: str, doc: dict[str, Any], data_source: str) -> None:
@@ -262,7 +256,9 @@ def main(argv: list[str] | None = None) -> int:
     now = datetime.now(UTC)
     today = chicago_today(now)
     try:
-        chosen, segment_rows, pattern_rows = read_model(make_catalog(cfg), cfg, today, allow_dirty=args.allow_dirty)
+        chosen, segment_rows, pattern_rows, stop_rows = read_model(
+            make_catalog(cfg), cfg, today, allow_dirty=args.allow_dirty
+        )
     except Exception as e:  # the catalog or lake storage is unreachable or refused us
         print(f"[publish-model] lake unreachable, nothing written: {type(e).__name__}: {e}", file=sys.stderr)
         return 1
@@ -275,7 +271,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     try:
-        doc = build_document(chosen, segment_rows, pattern_rows, now)
+        doc = build_document(chosen, segment_rows, pattern_rows, stop_rows, now)
     except ModelInvalid as e:
         print(f"[publish-model] {chosen.model_version} rejected, nothing written: {e}", file=sys.stderr)
         return 1

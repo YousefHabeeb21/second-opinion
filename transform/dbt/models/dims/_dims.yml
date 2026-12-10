@@ -30,6 +30,17 @@ models:
           - relationships:
               arguments: { to: ref('dim_stations'), field: station_id }
 
+  - name: dim_stops
+    description: Platforms (GTFS stops) of the stations in dim_stations, with their station. Maps the live feed's destination_stop_id to a station.
+    columns:
+      - name: stop_id
+        data_tests: [unique, not_null]
+      - name: station_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: { to: ref('dim_stations'), field: station_id }
+
   - name: dim_stations
     description: One row per L station the current timetable serves. station_id = CTA's station ID (mapid).
     columns:

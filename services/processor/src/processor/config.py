@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -48,13 +48,35 @@ class Settings(LakeSettings):
     iceberg_commit_seconds: int = Field(gt=0)
     health_port: int = Field(gt=0, le=65535)
 
+    # Predictions (P4, PLAN.md C5): the model file comes from the serving bucket; only trains of this
+    # source are predicted (a replay during the live run never gets the live model, or the other way round).
+    data_source: Literal["live", "replay"]
+    serving_bucket: str = Field(min_length=1)
+    scored_stations: str = Field(min_length=1)  # comma-separated station IDs (mapids), same list ingest polls
+    prediction_horizon_max_min: int = Field(gt=0, le=60)
+    model_refresh_minutes: int = Field(gt=0)
+
+    @field_validator("scored_stations")
+    @classmethod
+    def _station_ids(cls, v: str) -> str:
+        ids = [x.strip() for x in v.split(",")]
+        if not all(x.isdigit() for x in ids):
+            raise ValueError("SCORED_STATIONS must be comma-separated station IDs, e.g. 40380,41400")
+        return ",".join(ids)
+
+    def scored_station_ids(self) -> frozenset[str]:
+        return frozenset(self.scored_stations.split(","))
+
     def banner(self) -> str:
         where = self.aws_endpoint_url or f"AWS {self.aws_region}"
         catalog = self.catalog_label()
         return (
             f"[processor] APP_ENV={self.app_env} | stream={self.cta_events_stream} @ {where} | "
             f"lake=s3://{self.lake_bucket} | catalog={catalog} ns={self.iceberg_namespace} | "
-            f"state={self.live_table_name} | commit every {self.iceberg_commit_seconds}s"
+            f"state={self.live_table_name} | commit every {self.iceberg_commit_seconds}s | "
+            f"predict {self.data_source} trains -> {len(self.scored_station_ids())} stations within "
+            f"{self.prediction_horizon_max_min} min, model s3://{self.serving_bucket}/model/ "
+            f"(checked every {self.model_refresh_minutes} min)"
         )
 
 
@@ -85,6 +107,6 @@ class PublishSettings(LakeSettings):
         where = self.aws_endpoint_url or f"AWS {self.aws_region}"
         return (
             f"[publish-model] APP_ENV={self.app_env} source={self.data_source} | catalog={self.catalog_label()} "
-            f"reads {self.model_namespace}.segment_times + {self.marts_namespace}.dim_station_sequences | "
+            f"reads {self.model_namespace}.segment_times + {self.marts_namespace}.dim_station_sequences/dim_stops | "
             f"writes s3://{self.serving_bucket}/model/ @ {where}"
         )

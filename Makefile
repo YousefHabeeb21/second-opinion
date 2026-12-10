@@ -125,7 +125,7 @@ test-py: ## Python: ruff, ruff format --check, mypy (strict), pytest (in Docker)
 	docker run --rm second-opinion/processor:test
 
 processor: env-check ## Run the processor in the background (reads Kinesis, writes the lake)
-	$(COMPOSE) up -d --build processor
+	$(COMPOSE) up -d --build --no-deps processor   # --no-deps: never restart the stack under a live run
 	@echo "Logs: make logs S=processor · Health: curl localhost:8082/healthz · Data: make lake-stats"
 
 processor-stop: env-check ## Stop the processor (it flushes first)
@@ -147,7 +147,7 @@ model-publish: env-check ## Publish today's model to s3://SERVING_BUCKET/model/ 
 # Runs in a one-shot container against Trino. It only reads raw.* and ref.*, and writes its own schemas.
 dbt: env-check ## Run any dbt command, e.g. make dbt ARGS="build" or ARGS="source freshness"
 	$(COMPOSE) build -q dbt
-	$(COMPOSE) run --rm -T -e DBT_GIT_SHA=$(GIT_SHA) dbt $(ARGS)
+	$(COMPOSE) run --rm -T --no-deps -e DBT_GIT_SHA=$(GIT_SHA) dbt $(ARGS)
 
 dbt-build: env-check ## Build and test every dbt model (dbt build)
 	@$(MAKE) --no-print-directory dbt ARGS="build"

@@ -114,4 +114,27 @@ STATION_PASSAGES = TableDef(
     _spec(8, 3, "passed_day"),
 )
 
-ALL = (TRAIN_POSITIONS, CTA_PREDICTIONS, STATION_PASSAGES)
+# Second Opinion's own predictions (P4, PLAN.md C5, C7). made_at = the poll that brought the reading,
+# so scoring can pair it with CTA's prediction from the same moment (C4).
+MODEL_PREDICTIONS = TableDef(
+    "model_predictions",
+    Schema(
+        _f(1, "event_id", S, True),
+        _f(2, "source", S),
+        _f(3, "made_at", T, True),
+        _f(4, "reading_at", T, True),
+        _f(5, "route", S, True),
+        _f(6, "run_number", S, True),
+        _f(7, "direction_code", S, True),
+        _f(8, "station_id", S, True),
+        _f(9, "stop_id", S, True),  # the platform: which visit, on round trips that pass a station twice
+        _f(10, "eta", T, True),
+        _f(11, "model_version", S, True),
+        _f(12, "from_station_id", S, True),
+        _f(13, "from_passed_at", T, True),
+        _f(14, "written_at", T, True),
+    ),
+    _spec(3, 5, "made_day"),
+)
+
+ALL = (TRAIN_POSITIONS, CTA_PREDICTIONS, STATION_PASSAGES, MODEL_PREDICTIONS)

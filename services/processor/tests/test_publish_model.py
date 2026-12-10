@@ -6,19 +6,18 @@ from typing import Any
 
 import pytest
 
+from processor.modelfile import DAY_TYPES, chicago_today, model_key, pointer_key
 from processor.publish_model import (
-    DAY_TYPES,
     ModelInvalid,
     Version,
     build_document,
-    chicago_today,
     latest_builds,
-    model_key,
     pick_live_version,
-    pointer_key,
     steps_without_times,
     write,
 )
+
+STOPS = [{"stop_id": "30173", "station_id": "40900"}]
 
 T = datetime(2026, 12, 10, 3, 0, tzinfo=UTC)
 
@@ -126,7 +125,9 @@ def test_nothing_to_publish() -> None:
 
 def test_document_shape() -> None:
     rows = segment("Brn", "40360", "40380") + segment("Brn", "40380", "40460")
-    doc = build_document(v("2026-12-10-a", "2026-12-10"), rows, pattern("Brn", "P1", ["40360", "40380", "40460"]), T)
+    doc = build_document(
+        v("2026-12-10-a", "2026-12-10"), rows, pattern("Brn", "P1", ["40360", "40380", "40460"]), STOPS, T
+    )
     assert doc["model_version"] == "2026-12-10-a"
     assert doc["model_date"] == "2026-12-10"
     hours = doc["segments"]["Brn"]["40360>40380"]
@@ -142,6 +143,7 @@ def test_document_shape() -> None:
             "stops": ["340360", "340380", "340460"],
         }
     ]
+    assert doc["stop_stations"] == {"30173": "40900"}
     assert steps_without_times(doc) == 0
     json.dumps(doc)  # must serialise as plain JSON
 
@@ -149,30 +151,30 @@ def test_document_shape() -> None:
 def test_rejects_a_missing_hour() -> None:
     rows = segment("Red", "1", "2")[:-1]
     with pytest.raises(ModelInvalid, match="missing hours"):
-        build_document(v("x", "2026-12-10"), rows, pattern("Red", "P", ["1", "2"]), T)
+        build_document(v("x", "2026-12-10"), rows, pattern("Red", "P", ["1", "2"]), STOPS, T)
 
 
 def test_rejects_a_null_time() -> None:
     rows = segment("Red", "1", "2")
     rows[5]["p50_s"] = None
     with pytest.raises(ModelInvalid, match="null p50"):
-        build_document(v("x", "2026-12-10"), rows, pattern("Red", "P", ["1", "2"]), T)
+        build_document(v("x", "2026-12-10"), rows, pattern("Red", "P", ["1", "2"]), STOPS, T)
 
 
 def test_rejects_an_empty_version() -> None:
     with pytest.raises(ModelInvalid, match="no rows"):
-        build_document(v("x", "2026-12-10"), [], pattern("Red", "P", ["1", "2"]), T)
+        build_document(v("x", "2026-12-10"), [], pattern("Red", "P", ["1", "2"]), STOPS, T)
 
 
 def test_rejects_a_pattern_with_a_gap() -> None:
     stops = pattern("Red", "P", ["1", "2", "3"])
     del stops[1]
     with pytest.raises(ModelInvalid, match="gaps"):
-        build_document(v("x", "2026-12-10"), segment("Red", "1", "2"), stops, T)
+        build_document(v("x", "2026-12-10"), segment("Red", "1", "2"), stops, STOPS, T)
 
 
 def test_counts_steps_the_model_has_no_time_for() -> None:
-    doc = build_document(v("x", "2026-12-10"), segment("Red", "1", "2"), pattern("Red", "P", ["1", "2", "3"]), T)
+    doc = build_document(v("x", "2026-12-10"), segment("Red", "1", "2"), pattern("Red", "P", ["1", "2", "3"]), STOPS, T)
     assert steps_without_times(doc) == 1  # 2>3 is in the timetable but not in this model
 
 
@@ -188,7 +190,9 @@ class FakeS3:
 
 
 def test_writes_the_model_before_the_pointer() -> None:
-    doc = build_document(v("2026-12-10-a", "2026-12-10"), segment("Red", "1", "2"), pattern("Red", "P", ["1", "2"]), T)
+    doc = build_document(
+        v("2026-12-10-a", "2026-12-10"), segment("Red", "1", "2"), pattern("Red", "P", ["1", "2"]), STOPS, T
+    )
     s3 = FakeS3()
     write(s3, "bucket", doc, "live")  # type: ignore[arg-type]
     assert [k for k, _ in s3.puts] == [model_key("2026-12-10-a"), "model/current-live.json"]

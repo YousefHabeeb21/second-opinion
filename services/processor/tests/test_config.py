@@ -16,6 +16,11 @@ DEV = {
     "ICEBERG_NAMESPACE": "raw",
     "ICEBERG_COMMIT_SECONDS": "60",
     "HEALTH_PORT": "8082",
+    "DATA_SOURCE": "live",
+    "SERVING_BUCKET": "so-serving-dev",
+    "SCORED_STATIONS": "40380, 41400",
+    "PREDICTION_HORIZON_MAX_MIN": "15",
+    "MODEL_REFRESH_MINUTES": "60",
 }
 
 
@@ -73,3 +78,12 @@ def test_gtfs_settings_require_the_feed_url(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.delenv("GTFS_STATIC_URL")
     with pytest.raises(ValidationError, match="gtfs_static_url"):
         GtfsSettings()
+
+
+def test_scored_stations_are_trimmed_and_checked(monkeypatch: pytest.MonkeyPatch) -> None:
+    for k, v in DEV.items():
+        monkeypatch.setenv(k, v)
+    assert Settings().scored_station_ids() == frozenset({"40380", "41400"})
+    monkeypatch.setenv("SCORED_STATIONS", "40380,Clark/Lake")
+    with pytest.raises(ValidationError, match="SCORED_STATIONS"):
+        Settings()
