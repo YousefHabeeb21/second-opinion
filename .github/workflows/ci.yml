@@ -56,6 +56,33 @@ jobs:
       - run: mypy src tests
       - run: pytest -q
 
+  # P3: the dbt project must parse for both engines (PLAN.md C10): dev = Trino, prod = Athena.
+  # Parsing compiles every model and test without connecting to a database.
+  dbt:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: transform/dbt
+    env:
+      DBT_PROFILES_DIR: .
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: transform/dbt/requirements.txt
+      - run: pip install -r requirements.txt
+      # The settings dbt reads come from the same committed env file as everything else.
+      - run: grep -E '^[A-Z_]+=' ../../.env.dev >> "$GITHUB_ENV"
+      - run: dbt parse --target dev
+      # Parsing never connects, so dummy Athena settings are enough to check the prod target compiles.
+      - run: dbt parse --target prod
+        env:
+          ATHENA_WORKGROUP: ci-parse-only
+          ATHENA_RESULTS_S3: s3://ci-parse-only/
+
   compose:
     runs-on: ubuntu-latest
     steps:
@@ -67,7 +94,7 @@ jobs:
   # P0 "done when": the local stack comes up and every resource exists.
   stack:
     runs-on: ubuntu-latest
-    needs: [terraform, compose, go, python]
+    needs: [terraform, compose, go, python, dbt]
     steps:
       - uses: actions/checkout@v4
       - run: make up ENV=dev

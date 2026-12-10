@@ -1,0 +1,5 @@
+# dbt (PLAN.md C1, C6.5): Core v1 plus one adapter per query engine. Pinned so every build is identical.
+# trino = dev (local Trino), athena = hybrid/prod. Both are installed so CI can `dbt parse` either target.
+dbt-core==1.12.8
+dbt-trino==1.12.0
+dbt-athena==1.11.3

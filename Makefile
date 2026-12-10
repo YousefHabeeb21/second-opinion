@@ -9,7 +9,7 @@ TF_LOCAL := infra/terraform/envs/local
 .DEFAULT_GOAL := help
 .PHONY: help up down clean ps logs env-check local-guard wait-floci tf-local tf awsl bootstrap check fmt validate lint \
         test-go ingest-build synth replay ingest ingest-stop stream-stats redrive \
-        test-py processor processor-stop lake-stats gtfs hooks
+        test-py processor processor-stop lake-stats gtfs dbt dbt-build hooks
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-12s\033[0m %s\n",$$1,$$2}'
@@ -133,6 +133,15 @@ processor-stop: env-check ## Stop the processor (it flushes first)
 gtfs: env-check ## Load CTA's GTFS rail timetable into ref.gtfs_* (skips a feed already loaded; GTFS_ARGS=--force)
 	$(COMPOSE) build -q processor
 	$(COMPOSE) run --rm -T processor python -m processor.gtfs $(GTFS_ARGS)
+
+# ── P3: dbt (SQL models + tests) ─────────────────────────────────────────
+# Runs in a one-shot container against Trino. It only reads raw.* and ref.*, and writes its own schemas.
+dbt: env-check ## Run any dbt command, e.g. make dbt ARGS="build" or ARGS="source freshness"
+	$(COMPOSE) build -q dbt
+	$(COMPOSE) run --rm -T dbt $(ARGS)
+
+dbt-build: env-check ## Build and test every dbt model (dbt build)
+	@$(MAKE) --no-print-directory dbt ARGS="build"
 
 # The namespace comes from the env file, like everything else (PLAN.md B3).
 NS = $(shell sed -n 's/^ICEBERG_NAMESPACE=\([A-Za-z0-9_]*\).*/\1/p' $(ENV_FILE))

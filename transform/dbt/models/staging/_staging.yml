@@ -1,0 +1,158 @@
+version: 2
+
+# Tests run with `make dbt ARGS="build"` (or "test"). Each one is a SQL query that must return no rows.
+models:
+  - name: stg_train_positions
+    description: Every train reading, once each, current DATA_SOURCE only (live on the real-data machine).
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: route
+        data_tests:
+          - accepted_values:
+              arguments: { values: "{{ env_var('CTA_ROUTES').split(',') }}" }
+      - name: next_station_id
+        data_tests: [not_null]
+
+  - name: stg_cta_predictions
+    description: Every CTA countdown, once each, current DATA_SOURCE only (live on the real-data machine).
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: route
+        data_tests:
+          - accepted_values:
+              arguments: { values: "{{ env_var('CTA_ROUTES').split(',') }}" }
+      - name: station_id
+        data_tests: [not_null]
+
+  - name: stg_station_passages
+    description: Every detected passage, once each, current DATA_SOURCE only (the truth, PLAN.md C4).
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: route
+        data_tests:
+          - accepted_values:
+              arguments: { values: "{{ env_var('CTA_ROUTES').split(',') }}" }
+      - name: uncertainty_s
+        data_tests: [not_null]
+
+  - name: stg_gtfs_current_feed
+    description: The timetable version in use (exactly one row).
+    data_tests:
+      - exactly_one_row
+    columns:
+      - name: feed_version
+        data_tests: [unique, not_null]
+
+  - name: stg_gtfs_routes
+    columns:
+      - name: route_id
+        data_tests:
+          - unique
+          - accepted_values:
+              arguments: { values: "{{ env_var('CTA_ROUTES').split(',') }}" }
+  - name: stg_gtfs_stops
+    columns:
+      - name: stop_id
+        data_tests: [unique, not_null]
+  - name: stg_gtfs_trips
+    columns:
+      - name: trip_id
+        data_tests: [unique, not_null]
+      - name: route_id
+        data_tests:
+          - relationships:
+              arguments: { to: ref('stg_gtfs_routes'), field: route_id }
+  - name: stg_gtfs_stop_times
+    data_tests:
+      - unique_combination:
+          arguments: { columns: [trip_id, stop_sequence] }
+    columns:
+      - name: stop_id
+        data_tests:
+          - relationships:
+              arguments: { to: ref('stg_gtfs_stops'), field: stop_id }
+  - name: stg_gtfs_calendar
+    columns:
+      - name: service_id
+        data_tests: [unique, not_null]
+
+unit_tests:
+  # dbt unit tests run the model's SQL on made-up rows, so they need no real data (and never touch the lake).
+  # Each one pins data_source, so it gives the same answer on the real-data machine (live) and in CI (replay).
+  - name: positions_keep_the_earliest_poll_and_only_live
+    model: stg_train_positions
+    overrides:
+      vars: { data_source: live }
+    given:
+      - input: source('raw', 'train_positions')
+        rows:
+          # Two copies of reading "a". The later poll reached the lake first (e.g. after a redrive),
+          # but the copy to keep is the earlier poll: the first time CTA reported it.
+          - { event_id: a, source: live, polled_at: "2026-12-09 22:00:15", ingested_at: "2026-12-09 22:00:16", run_number: "801-second-poll" }
+          - { event_id: a, source: live, polled_at: "2026-12-09 22:00:00", ingested_at: "2026-12-09 22:05:00", run_number: "801" }
+          - { event_id: b, source: live, polled_at: "2026-12-09 22:00:00", ingested_at: "2026-12-09 22:00:01", run_number: "802" }
+          # Events from before ingest sent a source count as live, like the processor treats them.
+          - { event_id: d, source: null, polled_at: "2026-12-09 22:00:00", ingested_at: "2026-12-09 22:00:01", run_number: "804" }
+          # Replayed practice data must never reach the model.
+          - { event_id: c, source: replay, polled_at: "2026-12-09 22:00:00", ingested_at: "2026-12-09 22:00:01", run_number: "803" }
+    expect:
+      rows:
+        - { event_id: a, run_number: "801" }
+        - { event_id: b, run_number: "802" }
+        - { event_id: d, run_number: "804" }
+
+  - name: predictions_keep_the_earliest_poll
+    model: stg_cta_predictions
+    overrides:
+      vars: { data_source: live }
+    given:
+      - input: source('raw', 'cta_predictions')
+        rows:
+          # Pairing judges CTA at the moment it first made this prediction, so the earlier poll wins.
+          - { event_id: p, source: live, polled_at: "2026-12-09 22:01:00", ingested_at: "2026-12-09 22:01:01", station_id: "40380" }
+          - { event_id: p, source: live, polled_at: "2026-12-09 22:00:00", ingested_at: "2026-12-09 22:09:00", station_id: "40380" }
+    expect:
+      rows:
+        - { event_id: p, polled_at: "2026-12-09 22:00:00" }
+
+  - name: replay_mode_sees_only_replay
+    model: stg_station_passages
+    overrides:
+      vars: { data_source: replay }
+    given:
+      - input: source('raw', 'station_passages')
+        rows:
+          - { event_id: x, source: live, detected_at: "2026-12-09 22:00:00", station_id: "40380" }
+          - { event_id: y, source: replay, detected_at: "2026-12-09 22:00:00", station_id: "40380" }
+    expect:
+      rows:
+        - { event_id: y }
+
+  - name: current_feed_is_the_latest_first_loaded
+    model: stg_gtfs_current_feed
+    given:
+      - input: source('ref', 'gtfs_feeds')
+        rows:
+          # v_old was force-reloaded today (new loaded_at) but first arrived earlier: v_new stays current
+          - { feed_version: v_old, first_loaded_at: "2026-11-10 09:00:00", loaded_at: "2026-12-09 09:00:00" }
+          - { feed_version: v_new, first_loaded_at: "2026-12-01 09:00:00", loaded_at: "2026-12-01 09:00:00" }
+    expect:
+      rows:
+        - { feed_version: v_new }
+
+  - name: gtfs_tables_keep_only_the_current_feed
+    model: stg_gtfs_stops
+    given:
+      - input: ref('stg_gtfs_current_feed')
+        rows:
+          - { feed_version: v_new }
+      - input: source('ref', 'gtfs_stops')
+        rows:
+          - { feed_version: v_old, stop_id: "40380", stop_name: "Clark/Lake (old name)" }
+          - { feed_version: v_new, stop_id: "40380", stop_name: "Clark/Lake" }
+    expect:
+      rows:
+        - { stop_id: "40380", stop_name: "Clark/Lake" }

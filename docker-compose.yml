@@ -127,6 +127,17 @@ services:
       - .:/work
     working_dir: /work
 
+  # dbt (PLAN.md C6.5): the SQL models and tests. The project folder is mounted, so edits need no rebuild.
+  dbt:
+    profiles: ["tools"]
+    build:
+      context: ./transform/dbt
+    image: second-opinion/dbt:dev
+    <<: *app-env
+    volumes:
+      - ./transform/dbt:/dbt
+    depends_on: [trino]
+
   awscli:
     profiles: ["tools"]
     image: amazon/aws-cli:2.22.0

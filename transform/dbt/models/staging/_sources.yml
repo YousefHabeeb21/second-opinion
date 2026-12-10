@@ -1,0 +1,39 @@
+version: 2
+
+# The tables other programs write; dbt only reads them. Their schemas (namespaces) come from the env file.
+sources:
+  - name: raw
+    description: Written by the processor (services/processor) from the Kinesis stream.
+    database: "{{ target.database }}"
+    schema: "{{ env_var('ICEBERG_NAMESPACE') }}"
+    # Source freshness (PLAN.md C6.5) replaces a separate "is data still arriving?" job:
+    # `make dbt ARGS="source freshness"` warns if the newest row is older than this.
+    freshness:
+      warn_after: { count: 10, period: minute }
+      error_after: { count: 60, period: minute }
+      # Only the run we care about: replayed practice data must not hide a dead live collector.
+      # (Written out: macros can't be used in this file. Same rule as macros/data_source.sql.)
+      filter: "coalesce(source, 'live') = '{{ var('data_source', env_var('DATA_SOURCE')) }}'"
+    tables:
+      - name: train_positions
+        description: Every train reading (Locations API, every 15 s).
+        loaded_at_field: polled_at
+      - name: cta_predictions
+        description: Every CTA countdown for the scored stations (Arrivals API, every 60 s).
+        loaded_at_field: polled_at
+      - name: station_passages
+        description: Every detected station passage, the "truth" (PLAN.md C4).
+        loaded_at_field: passed_at
+
+  - name: ref
+    description: CTA's GTFS timetable, rail only, written by the GTFS loader (processor.gtfs, `make gtfs`).
+    database: "{{ target.database }}"
+    schema: "{{ env_var('REF_NAMESPACE') }}"
+    tables:
+      - name: gtfs_feeds
+        description: One row per loaded timetable version; the "complete" marker.
+      - name: gtfs_routes
+      - name: gtfs_stops
+      - name: gtfs_trips
+      - name: gtfs_stop_times
+      - name: gtfs_calendar

@@ -1,0 +1,25 @@
+# How dbt connects (PLAN.md B3, C6.5). Every value comes from the env file; DBT_TARGET picks the engine.
+#   dev  -> Trino on your laptop (reads the same Iceberg tables as everything else)
+#   prod -> Athena on AWS (hybrid/prod). No defaults: a missing setting fails at once, by name.
+#           (CI parses this target with dummy ATHENA_* values; parsing never connects.)
+second_opinion:
+  target: "{{ env_var('DBT_TARGET') }}"
+  outputs:
+    dev:
+      type: trino
+      method: none            # local Trino has no login
+      user: dbt
+      http_scheme: http
+      host: "{{ env_var('TRINO_HOST') }}"
+      port: "{{ env_var('TRINO_PORT') | int }}"
+      database: "{{ env_var('TRINO_CATALOG') }}"   # Trino's name for the Iceberg lake
+      schema: staging         # default; each folder sets its own (dbt_project.yml)
+      threads: 4
+    prod:
+      type: athena
+      region_name: "{{ env_var('AWS_REGION') }}"
+      s3_staging_dir: "{{ env_var('ATHENA_RESULTS_S3') }}"
+      work_group: "{{ env_var('ATHENA_WORKGROUP') }}"
+      database: awsdatacatalog   # Athena's fixed name for the Glue catalog
+      schema: staging
+      threads: 4
