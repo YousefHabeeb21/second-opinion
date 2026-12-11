@@ -82,6 +82,7 @@ class Model:
         self.version: str = doc["model_version"]
         self.model_date: str = doc["model_date"]
         self.built_at: datetime = datetime.fromisoformat(doc["built_at"])
+        self.published_at: str | None = doc.get("published_at")
         self.segments: dict[str, dict[str, dict[str, list[float]]]] = doc["segments"]
         self.stop_stations: dict[str, str] = doc["stop_stations"]
         # (route, from, to) -> the patterns holding that step and where; most common pattern first.
@@ -237,7 +238,13 @@ class ModelStore:
         self.checked_at = now - self.refresh_every + min(RETRY_AFTER, self.refresh_every)
         try:
             pointer = json.loads(self._get(pointer_key(self.data_source)))
-            if self.model is not None and pointer["model_version"] == self.model.version:
+            # Same version and same publish: nothing new. A same-day rebuild republished under the same version
+            # (e.g. a retry after a fix) has a new published_at, so it is loaded.
+            if (
+                self.model is not None
+                and pointer["model_version"] == self.model.version
+                and pointer.get("published_at") == self.model.published_at
+            ):
                 self.checked_at = now
                 return self.model
             model = Model(json.loads(self._get(pointer["key"])))

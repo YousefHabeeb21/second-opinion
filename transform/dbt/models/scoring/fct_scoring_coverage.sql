@@ -3,6 +3,7 @@
 -- (no model, a train with no known last passage, a timetable gap); a low truth share means passages
 -- weren't detected (a train vanished from the feed).
 select
+    source,
     service_date,
     route,
     count(*) as cta_predictions,
@@ -13,4 +14,4 @@ select
     count_if(not is_paired and has_truth and horizon_bucket is not null) as unpaired_in_horizon,
     count_if(has_truth and horizon_bucket is null) as beyond_horizon
 from {{ ref('fct_prediction_pairs') }}
-group by service_date, route
+group by source, service_date, route

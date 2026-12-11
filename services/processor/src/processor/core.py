@@ -121,10 +121,11 @@ def predict_for(p: TrainPosition, states: States, predictor: Predictor, res: Bat
     s = states.trains[(p.source or "live", p.route, p.run_number)]
     if s.source != predictor.data_source:
         return  # the other source's trains (a replay during the live run) never use this model
-    if predictor.data_source == "live" and predictor.model.model_date > chicago_today(p.polled_at).isoformat():
-        # Catching up on a backlog (e.g. after downtime over midnight): this model learned from the day of this
-        # reading, so using it would be look-ahead (PLAN.md C5). Replay keeps a recording's old dates, so the
-        # rule applies to live data only.
+    if predictor.model.model_date > chicago_today(p.polled_at).isoformat():
+        # This model learned from the day of this reading, so using it would be look-ahead (PLAN.md C5): a live
+        # backlog after downtime over midnight, or a replay (which keeps the recording's dates) with a model
+        # built after the recording. Same rule for both sources; a replay demo builds its model dated on the
+        # recording's first day.
         res.not_predicted["model_newer_than_reading"] = res.not_predicted.get("model_newer_than_reading", 0) + 1
         return
     preds, reason = predict(predictor.model, s, p, predictor.scored, predictor.horizon)

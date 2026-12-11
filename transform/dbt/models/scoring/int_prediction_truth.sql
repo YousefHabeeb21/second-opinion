@@ -12,6 +12,7 @@ select
     passages.station_id,
     positions.next_stop_id as stop_id,
     passages.passed_at,
+    passages.last_seen_at,
     passages.uncertainty_s
 from {{ ref('stg_station_passages') }} as passages
 inner join {{ ref('stg_train_positions') }} as positions

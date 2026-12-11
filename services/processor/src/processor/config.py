@@ -53,7 +53,9 @@ class Settings(LakeSettings):
     data_source: Literal["live", "replay"]
     serving_bucket: str = Field(min_length=1)
     scored_stations: str = Field(min_length=1)  # comma-separated station IDs (mapids), same list ingest polls
-    prediction_horizon_max_min: int = Field(gt=0, le=60)
+    # How far ahead we predict. At least 20: scoring judges arrivals up to 15 min out by the ACTUAL arrival, so a
+    # cap at 15 would drop our worst over-predictions (PLAN.md C4 "As built").
+    prediction_horizon_max_min: int = Field(ge=20, le=60)
     model_refresh_minutes: int = Field(gt=0)
     live_snapshot_seconds: int = Field(gt=0)  # how often live/*.json are rewritten for the dashboard
 

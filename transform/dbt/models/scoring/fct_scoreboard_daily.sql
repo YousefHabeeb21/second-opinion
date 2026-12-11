@@ -1,4 +1,4 @@
--- The scoreboard (PLAN.md C4), per service day, line, station, hour, horizon and model version.
+-- The scoreboard (PLAN.md C4), per source (live or replay, never mixed), service day, line, station, hour, horizon and model version.
 -- Only paired predictions with a known arrival, within the horizon. Errors are bias-corrected (int_station_bias,
 -- when a station has at least min_bias_pairs earlier pairs) for the headline; raw ones are kept too.
 -- Counts, wins and error sums are stored next to the rates, so a dashboard or the P5 publish step can add cells
@@ -13,7 +13,8 @@ with pairs as (
         bias.station_id is not null as is_bias_corrected
     from {{ ref('fct_prediction_pairs') }} as pairs
     left join {{ ref('int_station_bias') }} as bias
-        on bias.service_date = pairs.service_date
+        on bias.source = pairs.source
+        and bias.service_date = pairs.service_date
         and bias.station_id = pairs.station_id
         and bias.bias_pairs >= {{ var('min_bias_pairs') }}  -- too few earlier pairs: no correction
     where pairs.is_paired and pairs.has_truth and pairs.horizon_bucket is not null
@@ -39,6 +40,7 @@ outcomes as (
 )
 
 select
+    source,
     service_date,
     route,
     station_id,
@@ -72,4 +74,4 @@ select
     cast(count_if(abs(cta_error_s) <= 60) as double) / count(*) as cta_within_1min_rate,
     cast(count_if(abs(so_error_s) <= 60) as double) / count(*) as so_within_1min_rate
 from outcomes
-group by service_date, route, station_id, hour_of_day, horizon_bucket, model_version
+group by source, service_date, route, station_id, hour_of_day, horizon_bucket, model_version

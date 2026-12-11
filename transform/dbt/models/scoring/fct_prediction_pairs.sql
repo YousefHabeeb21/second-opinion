@@ -7,6 +7,8 @@
 -- CTA's schedule-only predictions (no live train behind them) are not here: fct_schedule_only_predictions.
 -- Rebuilt for the last score_days service days (or back to the last day scored) on every build; a day is
 -- scored only up to truth_wait_minutes ago, so every prediction kept has had time to come true.
+-- Holds both sources side by side (a `source` column): a build only deletes and rebuilds its own DATA_SOURCE's
+-- days, so a replay build on the live machine never touches live results.
 -- The delete and the insert are two statements: if the insert fails, those days are empty until the next
 -- successful build (which rebuilds them).
 {{ config(
@@ -15,7 +17,7 @@
     on_schema_change='fail',
     partitioned_by=['service_date'],
     properties={'partitioning': "ARRAY['service_date']"},
-    pre_hook="{% if is_incremental() %}delete from {{ this }} where service_date >= date '{{ score_from() }}'{% endif %}"
+    pre_hook="{% if is_incremental() %}delete from {{ this }} where source = '{{ data_source() }}' and service_date >= date '{{ score_from() }}'{% endif %}"
 ) }}
 
 {%- set read_from = "with_timezone(timestamp '" ~ score_from() ~ " 00:00:00', " ~ cta_timezone() ~ ")" if is_incremental() else none %}
@@ -92,6 +94,8 @@ truth as (
         and t.passed_at <= cta.polled_at + interval '{{ var("truth_window_minutes") }}' minute
     {% if read_from %}
     where t.passed_at >= {{ read_from }} - interval '{{ var("truth_early_seconds") }}' second
+        -- last_seen_at is the reading's own time, so this bound reaches the positions scan too (the view joins on it)
+        and t.last_seen_at >= {{ read_from }} - interval '1' hour
     {% endif %}
 ),
 
@@ -120,6 +124,7 @@ scored as (
 )
 
 select
+    {{ "'" ~ data_source() ~ "'" }} as source,
     service_date,
     route,
     station_id,

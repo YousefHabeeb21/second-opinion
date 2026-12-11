@@ -6,12 +6,13 @@
 -- Each scored pair counts toward the bias of the bias_days days after it (unnest), so the work grows with
 -- the data, not with days x data.
 with history as (
-    select service_date, station_id, cta_error_s, so_error_s
+    select source, service_date, station_id, cta_error_s, so_error_s
     from {{ ref('fct_prediction_pairs') }}
     where is_paired and has_truth and horizon_bucket is not null
 )
 
 select
+    history.source,
     target.service_date,
     history.station_id,
     approx_percentile(history.cta_error_s, 0.5) as cta_bias_s,
@@ -22,4 +23,4 @@ cross join unnest(
     sequence(history.service_date + interval '1' day, history.service_date + interval '{{ var("bias_days") }}' day, interval '1' day)
 ) as target (service_date)
 where target.service_date in (select distinct service_date from {{ ref('fct_prediction_pairs') }})
-group by target.service_date, history.station_id
+group by history.source, target.service_date, history.station_id

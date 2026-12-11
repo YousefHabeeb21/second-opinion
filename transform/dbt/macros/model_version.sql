@@ -46,7 +46,7 @@
 {#
   Scoring rebuilds the last `score_days` Chicago service days (today included) on every build, so the
   nightly run finishes yesterday and keeps today current. If builds stopped for a while, it reaches back to
-  the last day already scored, so no day is skipped. --vars '{score_from: "2026-12-01"}' rebuilds from an
+  the last day already scored (for this DATA_SOURCE), so no day is skipped. --vars '{score_from: "2026-12-01"}' rebuilds from an
   earlier day (a backfill).
 #}
 {% macro score_from() -%}
@@ -56,7 +56,7 @@
     {%- if execute and var('score_from', none) is none -%}
         {%- set existing = adapter.get_relation(this.database, this.schema, this.identifier) -%}
         {%- if existing is not none -%}
-            {%- set last = run_query('select cast(max(service_date) as varchar) from ' ~ existing).columns[0].values()[0] -%}
+            {%- set last = run_query('select cast(max(service_date) as varchar) from ' ~ existing ~ " where source = '" ~ data_source() ~ "'").columns[0].values()[0] -%}
             {%- if last and last < default -%}{%- set default = last -%}{%- endif -%}
         {%- endif -%}
     {%- endif -%}

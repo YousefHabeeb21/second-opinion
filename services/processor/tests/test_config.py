@@ -19,7 +19,7 @@ DEV = {
     "DATA_SOURCE": "live",
     "SERVING_BUCKET": "so-serving-dev",
     "SCORED_STATIONS": "40380, 41400",
-    "PREDICTION_HORIZON_MAX_MIN": "15",
+    "PREDICTION_HORIZON_MAX_MIN": "30",
     "MODEL_REFRESH_MINUTES": "60",
     "LIVE_SNAPSHOT_SECONDS": "15",
 }
@@ -87,4 +87,13 @@ def test_scored_stations_are_trimmed_and_checked(monkeypatch: pytest.MonkeyPatch
     assert Settings().scored_station_ids() == frozenset({"40380", "41400"})
     monkeypatch.setenv("SCORED_STATIONS", "40380,Clark/Lake")
     with pytest.raises(ValidationError, match="SCORED_STATIONS"):
+        Settings()
+
+
+def test_horizon_must_reach_past_scoring(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Scoring judges arrivals up to 15 min out; predicting only to 15 would drop our worst over-predictions (C4).
+    for k, v in DEV.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.setenv("PREDICTION_HORIZON_MAX_MIN", "15")
+    with pytest.raises(ValidationError):
         Settings()

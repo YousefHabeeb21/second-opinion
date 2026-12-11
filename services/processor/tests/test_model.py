@@ -285,7 +285,11 @@ def store(files: dict[str, Any]) -> tuple[ModelStore, FakeS3]:
     return ModelStore(s3, "bucket", "live", timedelta(minutes=60)), s3  # type: ignore[arg-type]
 
 
-POINTER = {"model_version": "2026-12-08-abc1234", "key": "model/2026-12-08-abc1234.json"}
+POINTER = {
+    "model_version": "2026-12-08-abc1234",
+    "key": "model/2026-12-08-abc1234.json",
+    "published_at": "2026-12-08T09:05:00+00:00",
+}
 
 
 def test_store_loads_then_waits_for_the_refresh_interval() -> None:
@@ -372,3 +376,23 @@ def test_store_retries_a_minute_after_a_failure() -> None:
     assert st.refresh(NOW + timedelta(seconds=30)) is None  # too soon
     m = st.refresh(NOW + timedelta(minutes=1))
     assert m is not None and m.version == "2026-12-08-abc1234"
+
+
+# ── review fixes (P4 wrap-up) ─────────────────────────────────────────────
+
+
+def test_a_replay_reading_is_not_predicted_with_a_model_built_after_the_recording() -> None:
+    # Replay keeps the recording's dates (Dec 8 here); a replay model dated Dec 9 learned from Dec 8.
+    m = Model(doc(model_date="2026-12-09", model_version="2026-12-09-abc1234-replay"))
+    res, _ = run(passed_a(source="replay"), p=Predictor(m, "replay", SCORED, HORIZON))
+    assert res.model_predictions == [] and res.not_predicted["model_newer_than_reading"] == 2
+
+
+def test_store_reloads_a_same_version_republished() -> None:
+    files: dict[str, Any] = {"model/current-live.json": POINTER, "model/2026-12-08-abc1234.json": doc()}
+    st, _ = store(files)
+    st.refresh(NOW)
+    files["model/current-live.json"] = {**POINTER, "published_at": "2026-12-08T11:00:00+00:00"}
+    files["model/2026-12-08-abc1234.json"] = doc(published_at="2026-12-08T11:00:00+00:00")
+    m = st.refresh(NOW + timedelta(minutes=61))
+    assert m is not None and m.published_at == "2026-12-08T11:00:00+00:00"

@@ -15,7 +15,7 @@ models:
               arguments: { to: ref('dim_stops'), field: stop_id }
 
   - name: fct_prediction_pairs
-    description: One row per live CTA prediction, with ours from the same moment (if any) and the actual arrival (if seen).
+    description: One row per CTA prediction that isn't schedule-only, with ours from the same moment (if any) and the actual arrival (if seen).
     columns:
       - name: cta_event_id
         data_tests: [unique, not_null]
@@ -31,13 +31,13 @@ models:
     description: Each predictor's median signed error per station, from the bias_days days before each service day.
     data_tests:
       - unique_combination:
-          arguments: { columns: [service_date, station_id] }
+          arguments: { columns: [source, service_date, station_id] }
 
   - name: fct_scoreboard_daily
     description: The scoreboard, per day, line, station, hour, horizon and model version. Bias-corrected errors for the headline, raw kept too.
     data_tests:
       - unique_combination:
-          arguments: { columns: [service_date, route, station_id, hour_of_day, horizon_bucket, model_version] }
+          arguments: { columns: [source, service_date, route, station_id, hour_of_day, horizon_bucket, model_version] }
     columns:
       - name: horizon_bucket
         data_tests:
@@ -51,7 +51,7 @@ models:
     description: How much of CTA's output could be scored, per day and line.
     data_tests:
       - unique_combination:
-          arguments: { columns: [service_date, route] }
+          arguments: { columns: [source, service_date, route] }
 
   - name: fct_schedule_only_predictions
     description: CTA's schedule-only countdowns, with whether a real train came ("ghosts" did not).
@@ -141,16 +141,16 @@ unit_tests:
     given:
       - input: ref('fct_prediction_pairs')
         rows:
-          - { service_date: 2026-12-02, station_id: A, cta_error_s: 777, so_error_s: 7, is_paired: true, has_truth: true, horizon_bucket: "0-2" }
-          - { service_date: 2026-12-09, station_id: A, cta_error_s: 30, so_error_s: 10, is_paired: true, has_truth: true, horizon_bucket: "0-2" }
-          - { service_date: 2026-12-09, station_id: A, cta_error_s: 500, so_error_s: null, is_paired: false, has_truth: true, horizon_bucket: "0-2" }
-          - { service_date: 2026-12-10, station_id: A, cta_error_s: 999, so_error_s: 999, is_paired: true, has_truth: true, horizon_bucket: "0-2" }
+          - { source: live, service_date: 2026-12-02, station_id: A, cta_error_s: 777, so_error_s: 7, is_paired: true, has_truth: true, horizon_bucket: "0-2" }
+          - { source: live, service_date: 2026-12-09, station_id: A, cta_error_s: 30, so_error_s: 10, is_paired: true, has_truth: true, horizon_bucket: "0-2" }
+          - { source: live, service_date: 2026-12-09, station_id: A, cta_error_s: 500, so_error_s: null, is_paired: false, has_truth: true, horizon_bucket: "0-2" }
+          - { source: live, service_date: 2026-12-10, station_id: A, cta_error_s: 999, so_error_s: 999, is_paired: true, has_truth: true, horizon_bucket: "0-2" }
     expect:
       rows:
         # 12-09 learns from 12-02 (7 days back).
-        - { service_date: 2026-12-09, station_id: A, cta_bias_s: 777, so_bias_s: 7, bias_pairs: 1 }
+        - { source: live, service_date: 2026-12-09, station_id: A, cta_bias_s: 777, so_bias_s: 7, bias_pairs: 1 }
         # 12-10 learns from 12-09 only: not 12-10 itself (look-ahead), not 12-02 (8 days back), not the unpaired row.
-        - { service_date: 2026-12-10, station_id: A, cta_bias_s: 30, so_bias_s: 10, bias_pairs: 1 }
+        - { source: live, service_date: 2026-12-10, station_id: A, cta_bias_s: 30, so_bias_s: 10, bias_pairs: 1 }
 
   - name: scoreboard_subtracts_bias_and_counts_wins_and_ties
     model: fct_scoreboard_daily
@@ -160,17 +160,17 @@ unit_tests:
       - input: ref('fct_prediction_pairs')
         rows:
           # bias at A: CTA +60 s, ours 0. Corrected: (10 vs 21) CTA wins, (3 vs 3) tie, (-110 vs 0) we win.
-          - { service_date: 2026-12-10, route: Red, station_id: A, hour_of_day: 12, horizon_bucket: "2-5", model_version: v1, is_paired: true, has_truth: true, cta_error_s: 70, so_error_s: 21 }
-          - { service_date: 2026-12-10, route: Red, station_id: A, hour_of_day: 12, horizon_bucket: "2-5", model_version: v1, is_paired: true, has_truth: true, cta_error_s: 63, so_error_s: 3 }
-          - { service_date: 2026-12-10, route: Red, station_id: A, hour_of_day: 12, horizon_bucket: "2-5", model_version: v1, is_paired: true, has_truth: true, cta_error_s: -50, so_error_s: 0 }
+          - { source: live, service_date: 2026-12-10, route: Red, station_id: A, hour_of_day: 12, horizon_bucket: "2-5", model_version: v1, is_paired: true, has_truth: true, cta_error_s: 70, so_error_s: 21 }
+          - { source: live, service_date: 2026-12-10, route: Red, station_id: A, hour_of_day: 12, horizon_bucket: "2-5", model_version: v1, is_paired: true, has_truth: true, cta_error_s: 63, so_error_s: 3 }
+          - { source: live, service_date: 2026-12-10, route: Red, station_id: A, hour_of_day: 12, horizon_bucket: "2-5", model_version: v1, is_paired: true, has_truth: true, cta_error_s: -50, so_error_s: 0 }
           # unpaired: not on the scoreboard
-          - { service_date: 2026-12-10, route: Red, station_id: A, hour_of_day: 12, horizon_bucket: "2-5", model_version: null, is_paired: false, has_truth: true, cta_error_s: 5, so_error_s: null }
+          - { source: live, service_date: 2026-12-10, route: Red, station_id: A, hour_of_day: 12, horizon_bucket: "2-5", model_version: null, is_paired: false, has_truth: true, cta_error_s: 5, so_error_s: null }
           # station B: its bias comes from too few earlier pairs, so it is not applied
-          - { service_date: 2026-12-10, route: Red, station_id: B, hour_of_day: 12, horizon_bucket: "2-5", model_version: v1, is_paired: true, has_truth: true, cta_error_s: 70, so_error_s: 21 }
+          - { source: live, service_date: 2026-12-10, route: Red, station_id: B, hour_of_day: 12, horizon_bucket: "2-5", model_version: v1, is_paired: true, has_truth: true, cta_error_s: 70, so_error_s: 21 }
       - input: ref('int_station_bias')
         rows:
-          - { service_date: 2026-12-10, station_id: A, cta_bias_s: 60, so_bias_s: 0, bias_pairs: 60 }
-          - { service_date: 2026-12-10, station_id: B, cta_bias_s: 60, so_bias_s: 0, bias_pairs: 3 }
+          - { source: live, service_date: 2026-12-10, station_id: A, cta_bias_s: 60, so_bias_s: 0, bias_pairs: 60 }
+          - { source: live, service_date: 2026-12-10, station_id: B, cta_bias_s: 60, so_bias_s: 0, bias_pairs: 3 }
     expect:
       rows:
         - { route: Red, station_id: A, pairs: 3, enough_pairs: false, bias_corrected_pairs: 3, so_wins: 1, cta_wins: 1, ties: 1, cta_mae_s: 41, so_mae_s: 8, cta_mae_raw_s: 61, so_mae_raw_s: 8, cta_within_1min: 1, so_within_1min: 3 }

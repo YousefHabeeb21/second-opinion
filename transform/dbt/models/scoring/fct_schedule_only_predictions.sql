@@ -1,7 +1,18 @@
 -- CTA's schedule-only countdowns (isSch: the clock icon, no live train behind it), scored separately
 -- (PLAN.md C4). A "ghost" is one no real train matched: no passage of that run on that platform from the
 -- poll until truth_window_minutes after the time CTA gave (matched per platform: a Loop train's two visits
--- are different platforms, C5).
+-- are different platforms, C5). Incremental by service day and source, like fct_prediction_pairs.
+{{ config(
+    materialized='incremental',
+    incremental_strategy='append',
+    on_schema_change='fail',
+    partitioned_by=['service_date'],
+    properties={'partitioning': "ARRAY['service_date']"},
+    pre_hook="{% if is_incremental() %}delete from {{ this }} where source = '{{ data_source() }}' and service_date >= date '{{ score_from() }}'{% endif %}"
+) }}
+
+{%- set read_from = "with_timezone(timestamp '" ~ score_from() ~ " 00:00:00', " ~ cta_timezone() ~ ")" if is_incremental() else none %}
+
 with scheduled as (
     select
         event_id,
@@ -15,6 +26,10 @@ with scheduled as (
     from {{ ref('stg_cta_predictions') }}
     where is_scheduled
         and arrival_at < {{ build_timestamp() }} - interval '{{ var("truth_wait_minutes") }}' minute
+        {% if read_from %}
+        and predicted_at >= {{ read_from }} - interval '1' hour
+        and polled_at >= {{ read_from }}
+        {% endif %}
 ),
 
 matched as (
@@ -28,10 +43,15 @@ matched as (
         and truth.stop_id = scheduled.stop_id
         and truth.passed_at >= scheduled.polled_at - interval '{{ var("truth_early_seconds") }}' second
         and truth.passed_at <= scheduled.cta_eta + interval '{{ var("truth_window_minutes") }}' minute
+    {% if read_from %}
+    where truth.passed_at >= {{ read_from }} - interval '{{ var("truth_early_seconds") }}' second
+        and truth.last_seen_at >= {{ read_from }} - interval '1' hour
+    {% endif %}
     group by scheduled.event_id
 )
 
 select
+    {{ "'" ~ data_source() ~ "'" }} as source,
     scheduled.service_date,
     scheduled.route,
     scheduled.station_id,
