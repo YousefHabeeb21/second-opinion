@@ -131,6 +131,26 @@ def test_health_doc() -> None:
     assert health_doc(NOW, None, None, None, None)["ingest_last_poll"] is None  # ingest row unreadable
 
 
+def test_health_doc_shows_the_last_nightly_build() -> None:
+    nightly = {
+        "component": "nightly_build",
+        "state": "ok",
+        "service_date": "2026-12-11",
+        "finished_at": "2026-12-11T10:40:00Z",
+        "model_version": "2026-12-11-abc1234",
+    }
+    doc = health_doc(NOW, None, None, None, None, nightly)
+    assert doc["last_nightly_build"] == {
+        "state": "ok",
+        "service_date": "2026-12-11",
+        "finished_at": "2026-12-11T10:40:00Z",
+        "model_version": "2026-12-11-abc1234",
+    }
+    assert health_doc(NOW, None, None, None, None)["last_nightly_build"] is None  # never run yet
+    gtfs = {"state": "failed", "service_date": "2026-12-11", "finished_at": "2026-12-11T10:05:00Z"}
+    assert health_doc(NOW, None, None, None, None, None, gtfs)["last_gtfs_refresh"] == gtfs
+
+
 def test_dynamodb_numbers_become_plain() -> None:
     assert _plain(Decimal("9702")) == 9702 and isinstance(_plain(Decimal("9702")), int)
     assert _plain(Decimal("1.5")) == 1.5 and _plain("x") == "x"

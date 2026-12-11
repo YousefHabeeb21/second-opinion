@@ -72,15 +72,18 @@ def is_preview(v: Version) -> bool:
 
 
 def pick_live_version(
-    versions: list[Version], today: date, data_source: str, *, allow_dirty: bool = False
+    versions: list[Version], today: date, data_source: str, *, allow_dirty: bool = False, only: str | None = None
 ) -> Version | None:
     """The newest model_date that is not after today, ties broken by the latest build (PLAN.md C5).
     Never a future version or a preview (look-ahead), never the other source's model, and for live data
-    only reproducible builds unless allow_dirty (dev experiments)."""
+    only reproducible builds unless allow_dirty (dev experiments).
+    only = the one version allowed (Airflow's publish passes the version its build just tested: dbt writes the
+    model table before its tests run, so a version that failed them is still in the table)."""
     ok = [
         v
         for v in versions
-        if v.model_date <= today
+        if (only is None or v.model_version == only)
+        and v.model_date <= today
         and not is_preview(v)
         and is_from_source(v.model_version, data_source)
         and (allow_dirty or data_source == "replay" or is_reproducible(v.model_version))
@@ -178,7 +181,7 @@ Rows = list[dict[str, Any]]
 
 
 def read_model(
-    catalog: Catalog, cfg: PublishSettings, today: date, *, allow_dirty: bool
+    catalog: Catalog, cfg: PublishSettings, today: date, *, allow_dirty: bool, only: str | None = None
 ) -> tuple[Version | None, Rows, Rows, Rows]:
     """Pick the live version and read its rows. Both reads of segment_times use the same snapshot, so a
     rebuild landing in between can't mix one build's built_at with another's rows."""
@@ -198,7 +201,9 @@ def read_model(
         .aggregate([("built_at", "max")])
         .rename_columns(["model_version", "model_date", "built_at"])
     )
-    chosen = pick_live_version(latest_builds(builds.to_pylist()), today, cfg.data_source, allow_dirty=allow_dirty)
+    chosen = pick_live_version(
+        latest_builds(builds.to_pylist()), today, cfg.data_source, allow_dirty=allow_dirty, only=only
+    )
     if chosen is None:
         return None, [], [], []
     segment_rows = (
@@ -244,6 +249,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--allow-dirty", action="store_true", help="dev only: a live model built from uncommitted SQL may go live"
     )
+    ap.add_argument(
+        "--version",
+        help="publish exactly this version (still subject to every rule); Airflow passes the one it just tested. "
+        "Without it, the newest eligible version: only after a dbt build whose tests passed",
+    )
     args = ap.parse_args(argv)
 
     try:
@@ -257,15 +267,16 @@ def main(argv: list[str] | None = None) -> int:
     today = chicago_today(now)
     try:
         chosen, segment_rows, pattern_rows, stop_rows = read_model(
-            make_catalog(cfg), cfg, today, allow_dirty=args.allow_dirty
+            make_catalog(cfg), cfg, today, allow_dirty=args.allow_dirty, only=args.version
         )
     except Exception as e:  # the catalog or lake storage is unreachable or refused us
         print(f"[publish-model] lake unreachable, nothing written: {type(e).__name__}: {e}", file=sys.stderr)
         return 1
     if chosen is None:
         clean = "" if args.allow_dirty else " (built from committed SQL; --allow-dirty to accept others)"
+        which = f"{args.version} is not an eligible" if args.version else "no"
         print(
-            f"[publish-model] no {cfg.data_source} model dated {today} or earlier{clean}; nothing written",
+            f"[publish-model] {which} {cfg.data_source} model dated {today} or earlier{clean}; nothing written",
             file=sys.stderr,
         )
         return 1

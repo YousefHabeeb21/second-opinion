@@ -204,10 +204,16 @@ def health_doc(
     lag_ms: int | None,
     model_version: str | None,
     model_built_at: str | None,
+    nightly: dict[str, Any] | None = None,
+    gtfs: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """live/health.json (C7). ingest = its pipeline_status row (None if unreadable). last_nightly_build comes with
-    Airflow (P5); until then the loaded model's build time is the closest thing."""
+    """live/health.json (C7). ingest = its pipeline_status row; nightly and gtfs = Airflow's nightly_build and
+    gtfs_static_refresh rows (written by processor.mark_run). Each is None if missing or unreadable."""
     ingest = ingest or {}
+
+    def job(row: dict[str, Any] | None, *fields: str) -> dict[str, Any] | None:
+        return {k: row.get(k) for k in ("state", "service_date", "finished_at", *fields)} if row else None
+
     return {
         "generated_at": iso(now),
         "ingest_last_poll": ingest.get("last_poll_at"),
@@ -217,5 +223,6 @@ def health_doc(
         "processor_lag_s": None if lag_ms is None else round(lag_ms / 1000, 1),
         "model_version": model_version,
         "model_built_at": model_built_at,
-        "last_nightly_build": None,
+        "last_nightly_build": job(nightly, "model_version"),
+        "last_gtfs_refresh": job(gtfs),
     }

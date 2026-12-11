@@ -200,3 +200,14 @@ def test_writes_the_model_before_the_pointer() -> None:
     pointer = json.loads(s3.puts[1][1])
     assert pointer["model_version"] == "2026-12-10-a" and pointer["key"] == "model/2026-12-10-a.json"
     assert json.loads(s3.puts[0][1]) == doc
+
+
+def test_only_the_tested_version_may_be_published() -> None:
+    # Tonight's build failed its tests after writing its rows: Airflow names the version that passed instead.
+    passed = Version("2026-12-09-abc1234", date(2026, 12, 9), datetime(2026, 12, 9, 10, 0, tzinfo=UTC))
+    failed = Version("2026-12-10-def5678", date(2026, 12, 10), datetime(2026, 12, 10, 10, 0, tzinfo=UTC))
+    today = date(2026, 12, 10)
+    assert pick_live_version([passed, failed], today, "live") == failed  # by the rule alone: newest
+    assert pick_live_version([passed, failed], today, "live", only=passed.model_version) == passed
+    # The named version still has to pass every rule (here: dated after today).
+    assert pick_live_version([passed, failed], date(2026, 12, 9), "live", only=failed.model_version) is None

@@ -113,3 +113,18 @@ class PublishSettings(LakeSettings):
             f"reads {self.model_namespace}.segment_times + {self.marts_namespace}.dim_station_sequences/dim_stops | "
             f"writes s3://{self.serving_bucket}/model/ @ {where}"
         )
+
+
+class MarkRunSettings(BaseSettings):
+    """processor.mark_run: records a nightly job's outcome in pipeline_status (for live/health.json)."""
+
+    model_config = SettingsConfigDict(case_sensitive=False, extra="ignore")
+
+    app_env: Literal["dev", "hybrid", "prod"]
+    aws_region: str = Field(min_length=1)
+    aws_endpoint_url: str | None = None
+    status_table_name: str = Field(min_length=1)
+
+    def banner(self) -> str:
+        where = self.aws_endpoint_url or f"AWS {self.aws_region}"
+        return f"[mark-run] APP_ENV={self.app_env} | writes {self.status_table_name} @ {where}"

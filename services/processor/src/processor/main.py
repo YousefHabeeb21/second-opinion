@@ -96,6 +96,14 @@ def main() -> int:
     live, live_sink = LiveView(cfg.data_source), LiveSnapshotSink(s3, cfg.serving_bucket)
     last_snapshot = 0.0
 
+    def read_status(component: str) -> dict[str, Any] | None:
+        """Another component's pipeline_status row; unreadable = None, so the live files are still written."""
+        try:
+            return status.read(component)
+        except Exception:
+            log.warning("pipeline_status unreadable", extra={"component": component})
+            return None
+
     def snapshot() -> None:
         """The dashboard's files. A failure is logged and retried next time; it never stops processing."""
         nonlocal last_snapshot
@@ -105,7 +113,15 @@ def main() -> int:
             live.prune(now)
             m = models.model
             built = iso(m.built_at) if m else None
-            health = health_doc(now, status.read("ingest"), reader.lag_ms, m.version if m else None, built)
+            health = health_doc(
+                now,
+                read_status("ingest"),
+                reader.lag_ms,
+                m.version if m else None,
+                built,
+                read_status("nightly_build"),
+                read_status("gtfs_static_refresh"),
+            )
             live_sink.write({"trains": live.trains_doc(now), "boards": live.boards_doc(now), "health": health})
         except Exception:
             log.exception("live snapshot failed; will retry")
