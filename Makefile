@@ -12,7 +12,8 @@ GIT_SHA := $(shell git rev-parse --short=7 HEAD 2>/dev/null || echo nogit)$(if $
 .DEFAULT_GOAL := help
 .PHONY: help up down clean ps logs env-check local-guard wait-floci tf-local tf awsl bootstrap check fmt validate lint \
         test-go ingest-build synth replay ingest ingest-stop stream-stats redrive \
-        test-py processor processor-stop lake-stats gtfs model-publish dbt dbt-build dbt-tmp-clean hooks
+        test-py processor processor-stop lake-stats gtfs model-publish dbt dbt-build dbt-tmp-clean hooks \
+        airflow airflow-stop test-airflow
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-12s\033[0m %s\n",$$1,$$2}'
@@ -142,6 +143,20 @@ gtfs: env-check ## Load CTA's GTFS rail timetable into ref.gtfs_* (skips a feed 
 model-publish: env-check ## Publish today's model to s3://SERVING_BUCKET/model/ (PUBLISH_ARGS=--dry-run to only check)
 	$(COMPOSE) build -q processor
 	$(COMPOSE) run --rm -T --no-deps processor python -m processor.publish_model $(PUBLISH_ARGS)
+
+# ── P5: Airflow (the nightly jobs) ───────────────────────────────────────
+# --no-deps: never start or recreate the stack around it (the real-data run is live).
+airflow: env-check ## Run Airflow in the background (UI: http://localhost:8085)
+	DBT_GIT_SHA=$(GIT_SHA) $(COMPOSE) up -d --build --no-deps airflow
+	@echo "UI: http://localhost:8085 · Logs: make logs S=airflow"
+
+airflow-stop: env-check ## Stop Airflow
+	$(COMPOSE) stop airflow
+
+test-airflow: ## Airflow: ruff, ruff format --check, DAG tests (in Docker)
+	docker build -q --target test --build-context dbt=transform/dbt --build-context processor=services/processor \
+	  -t second-opinion/airflow:test orchestration/airflow >/dev/null
+	docker run --rm second-opinion/airflow:test
 
 # ── P3: dbt (SQL models + tests) ─────────────────────────────────────────
 # Runs in a one-shot container against Trino. It only reads raw.* and ref.*, and writes its own schemas.

@@ -56,6 +56,13 @@ jobs:
       - run: mypy src tests
       - run: pytest -q
 
+  # P5: the Airflow DAGs import cleanly and keep their schedules (same image as local, built in Docker).
+  airflow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test-airflow
+
   # P3: the dbt project must parse for both engines (PLAN.md C10): dev = Trino, prod = Athena.
   # Parsing compiles every model and test without connecting to a database.
   dbt:

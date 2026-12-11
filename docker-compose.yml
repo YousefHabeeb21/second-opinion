@@ -118,6 +118,41 @@ services:
     restart: unless-stopped
     stop_grace_period: 60s                # final flush: Iceberg commit, state, checkpoint
 
+  # Airflow (PLAN.md C6.6): the nightly jobs. One container (airflow standalone); UI on http://localhost:8085.
+  # Recreate it (make airflow) after changing DAGs, SQL or .env files: it runs the code it was built with.
+  airflow:
+    profiles: ["app"]
+    build:
+      context: ./orchestration/airflow
+      target: runtime
+      additional_contexts:                # the dbt project and the processor's code + requirements
+        dbt: ./transform/dbt
+        processor: ./services/processor
+      args:
+        DBT_GIT_SHA: ${DBT_GIT_SHA:-nogit}  # make airflow passes the commit (C5 model_version)
+    image: second-opinion/airflow:dev
+    <<: *app-env
+    environment:
+      # .env.dev.local stays in the env files because DATA_SOURCE=live is set there; its secrets don't belong
+      # here, so each is blanked (least privilege: Airflow never calls CTA). Add any new secret below too.
+      CTA_API_KEY: ""
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/so/airflow/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"   # the point is to run unattended (no catch-up: see include/tasks.py)
+      AIRFLOW__CORE__PARALLELISM: "2"     # the jobs run one after another; keep memory small next to the live run
+      AIRFLOW__API__WORKERS: "1"
+      AIRFLOW__API__PORT: "8080"
+      # Local only (the port is bound to 127.0.0.1): no login. A real deployment uses its own auth (P7).
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"
+    ports: ["127.0.0.1:8085:8080"]
+    # The code is baked into the image (see its Dockerfile); only run history and task logs persist.
+    volumes:
+      - airflow-home:/opt/airflow
+    depends_on: [floci, iceberg-rest, trino]
+    mem_limit: 2g                         # can't squeeze Floci (which holds the stream) or Trino
+    restart: unless-stopped
+
   # ── One-shot tools (run by the Makefile, so you don't install them) ──
   terraform:
     profiles: ["tools"]
@@ -155,6 +190,7 @@ services:
     working_dir: /work
 
 volumes:
+  airflow-home:
   ingest-data:
   floci-data:
   iceberg-catalog:
