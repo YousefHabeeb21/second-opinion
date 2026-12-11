@@ -2,6 +2,7 @@
 
 Iceberg: one commit per table per flush (~60 s), so files are fewer and larger than one per batch.
 Quarantine: bad records as one JSON-lines file per flush under s3://<lake>/quarantine/dt=YYYY-MM-DD/.
+Live snapshot: live/trains.json, live/boards.json, live/health.json in the serving bucket (public prefix).
 """
 
 from __future__ import annotations
@@ -68,3 +69,26 @@ class QuarantineSink:
         n = len(self.buffer)
         self.buffer = []
         return n
+
+
+# The only public prefix this processor writes (Terraform's public_prefixes: live/ and stats/).
+LIVE_PREFIX = "live/"
+# Browsers and any CDN may reuse a file for this long; the files change every LIVE_SNAPSHOT_SECONDS.
+LIVE_CACHE_CONTROL = "public, max-age=5"
+
+
+class LiveSnapshotSink:
+    """Writes the dashboard's live files: three small PutObjects per snapshot (PLAN.md C6.2)."""
+
+    def __init__(self, s3: S3Client, bucket: str) -> None:
+        self.s3, self.bucket = s3, bucket
+
+    def write(self, docs: dict[str, dict[str, Any]]) -> None:
+        for name, doc in docs.items():
+            self.s3.put_object(
+                Bucket=self.bucket,
+                Key=f"{LIVE_PREFIX}{name}.json",
+                Body=json.dumps(doc, separators=(",", ":")).encode(),
+                ContentType="application/json",
+                CacheControl=LIVE_CACHE_CONTROL,
+            )

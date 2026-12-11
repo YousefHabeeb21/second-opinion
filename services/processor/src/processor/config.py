@@ -55,6 +55,7 @@ class Settings(LakeSettings):
     scored_stations: str = Field(min_length=1)  # comma-separated station IDs (mapids), same list ingest polls
     prediction_horizon_max_min: int = Field(gt=0, le=60)
     model_refresh_minutes: int = Field(gt=0)
+    live_snapshot_seconds: int = Field(gt=0)  # how often live/*.json are rewritten for the dashboard
 
     @field_validator("scored_stations")
     @classmethod
@@ -76,7 +77,7 @@ class Settings(LakeSettings):
             f"state={self.live_table_name} | commit every {self.iceberg_commit_seconds}s | "
             f"predict {self.data_source} trains -> {len(self.scored_station_ids())} stations within "
             f"{self.prediction_horizon_max_min} min, model s3://{self.serving_bucket}/model/ "
-            f"(checked every {self.model_refresh_minutes} min)"
+            f"(checked every {self.model_refresh_minutes} min) | live files every {self.live_snapshot_seconds}s"
         )
 
 

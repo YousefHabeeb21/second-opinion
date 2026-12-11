@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
@@ -42,3 +43,17 @@ class StatusStore:
         }
         item = {k: _ser.serialize(v) for k, v in doc.items() if v is not None}
         self.client.put_item(TableName=self.table, Item=item)
+
+    def read(self, component: str) -> dict[str, Any] | None:
+        """Another component's row (e.g. ingest's heartbeat for live/health.json), as plain JSON-ready values."""
+        item = self.client.get_item(TableName=self.table, Key={"component": {"S": component}}).get("Item")
+        if not item:
+            return None
+        return {k: _plain(_de.deserialize(v)) for k, v in item.items()}
+
+
+def _plain(v: Any) -> Any:
+    """DynamoDB numbers come back as Decimal, which JSON can't write."""
+    if isinstance(v, Decimal):
+        return int(v) if v == v.to_integral_value() else float(v)
+    return v

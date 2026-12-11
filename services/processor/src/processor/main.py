@@ -28,8 +28,9 @@ from processor.core import Predictor, SeenIDs, process_batch
 from processor.flush import Flusher
 from processor.health import Health, serve
 from processor.kinesis_reader import KinesisReader, StreamMissing
+from processor.live import LiveView, health_doc, iso
 from processor.model import ModelStore
-from processor.sinks import IcebergSink, QuarantineSink
+from processor.sinks import IcebergSink, LiveSnapshotSink, QuarantineSink
 from processor.state import StateStore
 from processor.status import StatusStore
 from processor.tables import CTA_PREDICTIONS, MODEL_PREDICTIONS, STATION_PASSAGES, TRAIN_POSITIONS
@@ -92,6 +93,23 @@ def main() -> int:
     seen = SeenIDs()
     models = ModelStore(s3, cfg.serving_bucket, cfg.data_source, timedelta(minutes=cfg.model_refresh_minutes))
     scored, horizon = cfg.scored_station_ids(), timedelta(minutes=cfg.prediction_horizon_max_min)
+    live, live_sink = LiveView(cfg.data_source), LiveSnapshotSink(s3, cfg.serving_bucket)
+    last_snapshot = 0.0
+
+    def snapshot() -> None:
+        """The dashboard's files. A failure is logged and retried next time; it never stops processing."""
+        nonlocal last_snapshot
+        last_snapshot = time.monotonic()
+        now = datetime.now(UTC)
+        try:
+            live.prune(now)
+            m = models.model
+            built = iso(m.built_at) if m else None
+            health = health_doc(now, status.read("ingest"), reader.lag_ms, m.version if m else None, built)
+            live_sink.write({"trains": live.trains_doc(now), "boards": live.boards_doc(now), "health": health})
+        except Exception:
+            log.exception("live snapshot failed; will retry")
+
     log.info("started", extra={"trains_restored": len(states.trains), "checkpoints": reader.checkpoints})
 
     health = Health(cfg.iceberg_commit_seconds)
@@ -147,6 +165,7 @@ def main() -> int:
             iceberg.add(CTA_PREDICTIONS.name, res.predictions)
             iceberg.add(STATION_PASSAGES.name, res.passages)
             iceberg.add(MODEL_PREDICTIONS.name, res.model_predictions)
+            live.add(res)
             quarantine.add(res.quarantined, now)
             totals["records_in"] += len(batch)
             totals["duplicates"] += res.duplicates
@@ -158,6 +177,8 @@ def main() -> int:
             totals["model_predictions"] += len(res.model_predictions)
             totals["not_predicted"] += sum(res.not_predicted.values())
 
+        if time.monotonic() - last_snapshot >= cfg.live_snapshot_seconds:
+            snapshot()
         if time.monotonic() - last_flush >= cfg.iceberg_commit_seconds:
             try:
                 flush()
