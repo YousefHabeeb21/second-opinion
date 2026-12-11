@@ -7,7 +7,7 @@ sources:
     database: "{{ target.database }}"
     schema: "{{ env_var('ICEBERG_NAMESPACE') }}"
     # Source freshness (PLAN.md C6.5) replaces a separate "is data still arriving?" job:
-    # `make dbt ARGS="source freshness"` warns if the newest row is older than this.
+    # `make dbt ARGS="source freshness"`, and nightly_build each night, warn/fail if the newest row is older than this.
     freshness:
       warn_after: { count: 10, period: minute }
       error_after: { count: 60, period: minute }

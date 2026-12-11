@@ -35,7 +35,7 @@ COPY dags /opt/so/airflow/dags
 COPY include /opt/so/airflow/include
 ARG DBT_GIT_SHA=nogit
 
-# Where tasks find things inside the container (docker-compose mounts the code at these paths).
+# Where tasks find things inside the container (the code baked in above).
 ENV DBT_GIT_SHA=${DBT_GIT_SHA} \
     SO_DBT=/opt/so/venvs/dbt/bin/dbt \
     SO_PYTHON=/opt/so/venvs/processor/bin/python \

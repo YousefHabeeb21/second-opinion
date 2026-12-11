@@ -29,6 +29,10 @@ models:
       +schema: "{{ env_var('MARTS_NAMESPACE') }}"
       +materialized: table
       +table_type: iceberg
+    stats:
+      +schema: "{{ env_var('MARTS_NAMESPACE') }}"
+      +materialized: table
+      +table_type: iceberg
 
 vars:
   # Model v1 settings (PLAN.md C5). Override one for a run with --vars '{min_segment_samples: 30}'.
@@ -43,6 +47,8 @@ vars:
   horizon_max_minutes: 15     # only predictions this close to the actual arrival are scored
   tie_seconds: 5              # errors this close count as a tie
   bias_days: 7                # bias correction learns from this many days before the day scored
+  leader_tie_seconds: 5       # stats/stations.json: MAEs this close = no leader at that station
+  stats_daily_days: 90        # how many days of history stats/scoreboard.json carries for the chart
   min_cell_pairs: 200         # fewer pairs than this in a scoreboard cell: shown as "not enough data"
   min_bias_pairs: 50          # a station's bias is corrected only with at least this many earlier pairs
   truth_early_seconds: 30     # a passage this long before CTA's poll still counts (the train was at the platform)

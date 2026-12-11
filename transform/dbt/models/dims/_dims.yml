@@ -30,6 +30,14 @@ models:
           - relationships:
               arguments: { to: ref('dim_stations'), field: station_id }
 
+  - name: dim_platforms
+    description: Each platform with a rider-facing label from its trains' destination signs (e.g. "to Kimball, Linden").
+    columns:
+      - name: stop_id
+        data_tests: [unique, not_null]
+      - name: platform_label
+        data_tests: [not_null]
+
   - name: dim_stops
     description: Platforms (GTFS stops) of the stations in dim_stations, with their station. Maps the live feed's destination_stop_id to a station.
     columns:
@@ -151,3 +159,36 @@ unit_tests:
       rows:
         - { route: Red, color: "#C60C30", text_color: "#FFFFFF", station_count: 2, pattern_count: 3, main_pattern_id: AAA, main_pattern_stop_count: 2 }
         - { route: Y, color: "#565A5C", text_color: "#FFFFFF", station_count: 2, pattern_count: 1, main_pattern_id: YYY, main_pattern_stop_count: 2 }
+  - name: platform_label_from_its_trains_destinations
+    model: dim_platforms
+    given:
+      - input: ref('stg_gtfs_stop_times')
+        rows:
+          # P1: Kimball 5, Linden 5, Loop 3, Midway 1 -> the top 3, most trips first (a tie by name)
+          - { stop_id: P1, stop_headsign: Linden }
+          - { stop_id: P1, stop_headsign: Linden }
+          - { stop_id: P1, stop_headsign: Linden }
+          - { stop_id: P1, stop_headsign: Linden }
+          - { stop_id: P1, stop_headsign: Linden }
+          - { stop_id: P1, stop_headsign: Kimball }
+          - { stop_id: P1, stop_headsign: Kimball }
+          - { stop_id: P1, stop_headsign: Kimball }
+          - { stop_id: P1, stop_headsign: Kimball }
+          - { stop_id: P1, stop_headsign: Kimball }
+          - { stop_id: P1, stop_headsign: Loop }
+          - { stop_id: P1, stop_headsign: Loop }
+          - { stop_id: P1, stop_headsign: Loop }
+          - { stop_id: P1, stop_headsign: Midway }
+          # P2: no destination signs at all
+          - { stop_id: P2, stop_headsign: "" }
+      - input: ref('dim_stops')
+        rows:
+          - { stop_id: P1, station_id: S }
+          - { stop_id: P2, station_id: S }
+      - input: ref('dim_stations')
+        rows:
+          - { station_id: S, station_name: Merchandise Mart }
+    expect:
+      rows:
+        - { stop_id: P1, platform_label: "to Kimball, Linden, Loop" }
+        - { stop_id: P2, platform_label: "Merchandise Mart (platform P2)" }

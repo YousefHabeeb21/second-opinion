@@ -24,6 +24,7 @@ from airflow.sdk.exceptions import AirflowSkipException
 from include.tasks import (
     DEFAULT_ARGS,
     GTFS_REFRESHED,
+    LAKE_WRITERS,
     MACROS,
     NIGHTLY_BUILT,
     SERVICE_DATE_PARAM,
@@ -54,6 +55,7 @@ with DAG(
     build = BashOperator(
         task_id="dbt_build",
         bash_command="{{ dbt_build_command(params, dag_run.run_after) }}",
+        pool=LAKE_WRITERS,  # never at the same time as the GTFS load or maintenance
         retries=1,  # a failing test fails again; one retry covers a passing glitch (e.g. Trino restarting)
         execution_timeout=timedelta(minutes=60),
     )
@@ -77,6 +79,15 @@ with DAG(
         bash_command="{{ mark_run_command('failed', params, dag_run.run_after) }}",
         trigger_rule="one_failed",  # only when the build (or the date check) failed, after retries
     )
+    # Is live data still arriving? (dbt source freshness: the newest raw row against _sources.yml's limits.)
+    # Beside the build, never in its way: a stalled collector turns this run red for someone to look at, but
+    # the model and scores for the days already collected still build and publish.
+    freshness = BashOperator(
+        task_id="source_freshness",
+        bash_command='cd "$DBT_PROJECT_DIR" && "$SO_DBT" source freshness',
+        retries=0,
+    )
     checked = check_service_date()
     checked >> build >> [signal(), ok]
     [checked, build] >> failed
+    checked >> freshness

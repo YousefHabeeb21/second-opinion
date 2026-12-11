@@ -12,6 +12,7 @@ from processor.publish_model import (
     Version,
     build_document,
     latest_builds,
+    moves_live_back,
     pick_live_version,
     steps_without_times,
     write,
@@ -211,3 +212,10 @@ def test_only_the_tested_version_may_be_published() -> None:
     assert pick_live_version([passed, failed], today, "live", only=passed.model_version) == passed
     # The named version still has to pass every rule (here: dated after today).
     assert pick_live_version([passed, failed], date(2026, 12, 9), "live", only=failed.model_version) is None
+
+
+def test_airflow_never_moves_the_live_model_back_in_time() -> None:
+    today = date(2026, 12, 11)
+    assert not moves_live_back(date(2026, 12, 11), today)  # tonight's build
+    assert not moves_live_back(date(2026, 12, 10), today)  # tonight's build, finished after midnight
+    assert moves_live_back(date(2026, 12, 9), today)  # an old run, cleared and re-run

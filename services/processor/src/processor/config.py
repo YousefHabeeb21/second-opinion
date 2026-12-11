@@ -128,3 +128,76 @@ class MarkRunSettings(BaseSettings):
     def banner(self) -> str:
         where = self.aws_endpoint_url or f"AWS {self.aws_region}"
         return f"[mark-run] APP_ENV={self.app_env} | writes {self.status_table_name} @ {where}"
+
+
+class StatsSettings(LakeSettings):
+    """processor.publish_stats: reads dbt's stats_* tables and writes the dashboard's stats/*.json."""
+
+    data_source: Literal["live", "replay"]
+    marts_namespace: str = Field(min_length=1)
+    serving_bucket: str = Field(min_length=1)
+
+    def banner(self) -> str:
+        where = self.aws_endpoint_url or f"AWS {self.aws_region}"
+        return (
+            f"[publish-stats] APP_ENV={self.app_env} source={self.data_source} | catalog={self.catalog_label()} "
+            f"reads {self.marts_namespace}.stats_* | writes s3://{self.serving_bucket}/stats/ @ {where}"
+        )
+
+
+class QueryEngineSettings(LakeSettings):
+    """Which query engine runs SQL on the lake (QUERY_ENGINE, one of the two environment switches) and how to
+    reach it. Only the chosen engine's settings are required."""
+
+    query_engine: Literal["trino", "athena"]
+    trino_host: str | None = None
+    trino_port: int | None = Field(default=None, gt=0, le=65535)
+    trino_catalog: str | None = None
+    athena_workgroup: str | None = None
+    athena_results_s3: str | None = None
+
+    @model_validator(mode="after")
+    def _engine_settings(self) -> QueryEngineSettings:
+        need = (
+            {"TRINO_HOST": self.trino_host, "TRINO_PORT": self.trino_port, "TRINO_CATALOG": self.trino_catalog}
+            if self.query_engine == "trino"
+            else {"ATHENA_WORKGROUP": self.athena_workgroup}
+        )
+        missing = [k for k, v in need.items() if not v]
+        if missing:
+            raise ValueError(f"QUERY_ENGINE={self.query_engine} needs {', '.join(missing)}")
+        return self
+
+    def engine_label(self) -> str:
+        if self.query_engine == "trino":
+            return f"trino({self.trino_host}:{self.trino_port}/{self.trino_catalog})"
+        return f"athena(workgroup={self.athena_workgroup})"
+
+
+class MaintainSettings(QueryEngineSettings):
+    """processor.maintain: compacts every lake table and expires its old snapshots (iceberg_maintenance DAG)."""
+
+    iceberg_namespace: str = Field(min_length=1)  # raw
+    ref_namespace: str = Field(min_length=1)
+    staging_namespace: str = Field(min_length=1)
+    marts_namespace: str = Field(min_length=1)
+    model_namespace: str = Field(min_length=1)
+    # How much history (time travel, undo) each table keeps. Trino refuses less than 7 days unless its
+    # catalog is told otherwise, and a week covers every backfill we'd want to check against.
+    iceberg_snapshot_retention_days: int = Field(ge=7, le=90)
+
+    def namespaces(self) -> list[str]:
+        names = [
+            self.iceberg_namespace,
+            self.ref_namespace,
+            self.staging_namespace,
+            self.marts_namespace,
+            self.model_namespace,
+        ]
+        return list(dict.fromkeys(names))  # in order, once each
+
+    def banner(self) -> str:
+        return (
+            f"[maintain] APP_ENV={self.app_env} | engine={self.engine_label()} catalog={self.catalog_label()} | "
+            f"schemas {','.join(self.namespaces())} | keep {self.iceberg_snapshot_retention_days} days of snapshots"
+        )

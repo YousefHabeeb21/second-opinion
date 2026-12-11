@@ -65,6 +65,12 @@ def is_reproducible(model_version: str) -> bool:
     return parts[-1] not in ("dirty", "nogit")
 
 
+def moves_live_back(model_date: date, today: date) -> bool:
+    """Airflow's publish (--version) is for tonight's build: dated today, or yesterday if it ran past midnight.
+    An older one comes from a cleared or re-run old run, and publishing it would move the live model back."""
+    return model_date < today - timedelta(days=1)
+
+
 def is_preview(v: Version) -> bool:
     """Built before its own date (dbt's allow_future_model_date). It saw only part of the day before
     its date, so it is never published, not even once its date arrives."""
@@ -277,6 +283,15 @@ def main(argv: list[str] | None = None) -> int:
         which = f"{args.version} is not an eligible" if args.version else "no"
         print(
             f"[publish-model] {which} {cfg.data_source} model dated {today} or earlier{clean}; nothing written",
+            file=sys.stderr,
+        )
+        return 1
+
+    if args.version and moves_live_back(chosen.model_date, today):
+        # A cleared or re-run old nightly/publish run: publishing it would move the live model back in time.
+        print(
+            f"[publish-model] {chosen.model_version} is older than yesterday ({today - timedelta(days=1)}); "
+            "publishing it would move the live model back, nothing written",
             file=sys.stderr,
         )
         return 1

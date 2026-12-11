@@ -17,7 +17,7 @@ from airflow.providers.standard.operators.empty import EmptyOperator
 from airflow.sdk import DAG, CronTriggerTimetable
 
 from include.settings import CTA_TZ
-from include.tasks import DEFAULT_ARGS, GTFS_REFRESHED, MACROS, START, processor_module
+from include.tasks import DEFAULT_ARGS, GTFS_REFRESHED, LAKE_WRITERS, MACROS, START, processor_module
 
 JOB = "gtfs_static_refresh"
 
@@ -32,7 +32,7 @@ with DAG(
     user_defined_macros=MACROS,
     tags=["nightly", "gtfs"],
 ):
-    load = BashOperator(task_id="load_gtfs", bash_command=processor_module("processor.gtfs"))
+    load = BashOperator(task_id="load_gtfs", bash_command=processor_module("processor.gtfs"), pool=LAKE_WRITERS)
     done = EmptyOperator(task_id="done", trigger_rule="all_done", outlets=[GTFS_REFRESHED])
     ok = BashOperator(
         task_id="mark_ok", bash_command="{{ mark_run_command('ok', params, dag_run.run_after, '" + JOB + "') }}"

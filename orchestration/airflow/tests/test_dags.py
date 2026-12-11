@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from airflow.dag_processing.dagbag import DagBag
 
-from include.tasks import GTFS_REFRESHED, NIGHTLY_BUILT
+from include.tasks import GTFS_REFRESHED, LAKE_WRITERS, NIGHTLY_BUILT
 
-CRON = {"gtfs_static_refresh": "0 4 * * *"}  # dag_id: cron (Chicago)
+CRON = {"gtfs_static_refresh": "0 4 * * *", "iceberg_maintenance": "0 6 * * *"}  # dag_id: cron (Chicago)
 TRIGGERED_BY = {"nightly_build": GTFS_REFRESHED, "publish": NIGHTLY_BUILT}  # dag_id: the Asset that starts it
 
 
@@ -68,6 +70,11 @@ def test_a_failing_build_is_not_retried_twice(dagbag: DagBag) -> None:
 def test_publish_publishes_exactly_the_version_under_test(dagbag: DagBag) -> None:
     cmd = dagbag.dags["publish"].get_task("publish_model").bash_command
     assert "-m processor.publish_model --version {{ version_under_test(triggering_asset_events) }}" in cmd
+    # Side by side: a model problem never holds back the stats, or the other way round.
+    stats = dagbag.dags["publish"].get_task("publish_stats")
+    tested = "--version {{ version_under_test(triggering_asset_events) }}"
+    assert f"-m processor.publish_stats {tested}" in stats.bash_command
+    assert stats.upstream_task_ids == set()
 
 
 def test_processor_commands_set_their_own_pythonpath() -> None:
@@ -76,3 +83,31 @@ def test_processor_commands_set_their_own_pythonpath() -> None:
     # Overrides (not appends to) Airflow's PYTHONPATH, so `include` and `processor` can't shadow each other.
     assert processor_module("processor.gtfs", "--force").startswith("PYTHONPATH=/opt/so/processor ")
     assert processor_module("processor.gtfs", "--force").endswith("-m processor.gtfs --force")
+
+
+def test_maintenance_runs_the_processor_job_with_time_to_spare(dagbag: DagBag) -> None:
+    task = dagbag.dags["iceberg_maintenance"].get_task("maintain")
+    assert "-m processor.maintain" in task.bash_command
+    assert task.execution_timeout is not None and task.execution_timeout.total_seconds() == 3600
+
+
+def test_jobs_that_rewrite_lake_tables_take_turns(dagbag: DagBag) -> None:
+    writers = {
+        ("gtfs_static_refresh", "load_gtfs"),
+        ("nightly_build", "dbt_build"),
+        ("iceberg_maintenance", "maintain"),
+    }
+    for dag_id, task_id in writers:
+        assert dagbag.dags[dag_id].get_task(task_id).pool == LAKE_WRITERS, (dag_id, task_id)
+    # The pool has one slot, and it exists before the scheduler starts.
+    here = Path(__file__).resolve()  # the repo has it beside dags/; the image puts it one level up
+    entrypoint = next(d / "entrypoint.sh" for d in here.parents[1:3] if (d / "entrypoint.sh").exists()).read_text()
+    assert f"airflow pools set {LAKE_WRITERS} 1 " in entrypoint
+
+
+def test_freshness_is_checked_but_never_blocks_the_build(dagbag: DagBag) -> None:
+    dag = dagbag.dags["nightly_build"]
+    fresh = dag.get_task("source_freshness")
+    assert "source freshness" in fresh.bash_command and fresh.downstream_task_ids == set()
+    blocked = dag.get_task("signal").upstream_task_ids | dag.get_task("mark_failed").upstream_task_ids
+    assert "source_freshness" not in blocked

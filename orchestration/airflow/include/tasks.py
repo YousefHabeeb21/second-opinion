@@ -22,6 +22,9 @@ from include.settings import CTA_TZ
 # to the last day it scored) or on purpose with a backfill.
 START = pendulum.datetime(2026, 12, 1, tz=CTA_TZ)
 
+# The Airflow pool (one slot, created by entrypoint.sh) for every task that rewrites lake tables.
+LAKE_WRITERS = "lake_writers"
+
 DEFAULT_ARGS = {
     "owner": "second-opinion",
     "retries": 2,
@@ -82,10 +85,14 @@ def model_version(day: date, git_sha: str, data_source: str) -> str:
 
 
 def dbt_build_command(params: dict[str, Any] | None, run_after: datetime) -> str:
-    """`dbt build` for the run's service day (every model and test; a failing test fails the run)."""
+    """`dbt build` for the run's service day (every model and test; a failing test fails the run).
+
+    A backfill leaves out the stats models: they always describe the days up to yesterday (what the dashboard
+    shows), and rebuilding them "as of" an old day would leave week-old numbers there until the next night."""
     day = service_date(params, run_after)
     today = pendulum.instance(run_after).in_timezone(CTA_TZ).date()
-    return f'cd "$DBT_PROJECT_DIR" && "$SO_DBT" build --vars {shlex.quote(json.dumps(dbt_vars(day, today)))}'
+    cmd = f'cd "$DBT_PROJECT_DIR" && "$SO_DBT" build --vars {shlex.quote(json.dumps(dbt_vars(day, today)))}'
+    return cmd + (" --exclude path:models/stats" if day < today else "")
 
 
 def is_tonight(params: dict[str, Any] | None, run_after: datetime) -> bool:

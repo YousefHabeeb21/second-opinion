@@ -66,7 +66,9 @@ def test_build_command() -> None:
     cmd = dbt_build_command({"service_date": "2026-12-05"}, NIGHT)
     assert cmd == (
         'cd "$DBT_PROJECT_DIR" && "$SO_DBT" build --vars \'{"model_date": "2026-12-05", "score_from": "2026-12-04"}\''
+        " --exclude path:models/stats"  # a backfill never rewrites the dashboard's stats as of an old day
     )
+    assert "--exclude" not in dbt_build_command({}, NIGHT)
 
 
 def test_model_version_matches_dbt() -> None:

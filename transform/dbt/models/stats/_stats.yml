@@ -1,0 +1,135 @@
+version: 2
+
+models:
+  - name: stats_scoreboard
+    description: The published scoreboard (stats/scoreboard.json), last 7 complete days and all time, by scope.
+    data_tests:
+      - unique_combination:
+          arguments: { columns: [period, scope, route, station_id, horizon_bucket, model_version] }
+    columns:
+      - name: scope
+        data_tests:
+          - accepted_values:
+              arguments: { values: [overall, line, station, horizon, line_horizon, model_version] }
+          - not_null
+      - name: period
+        data_tests:
+          - accepted_values:
+              arguments: { values: [last_7_days, all_time] }
+
+  - name: stats_meta
+    description: One row about this build's stats (source, day covered, code, model, thresholds); checked by publish_stats.
+    data_tests:
+      - exactly_one_row
+
+  - name: stats_daily
+    description: One point per complete service day for the history chart, overall ('*') and per line.
+    data_tests:
+      - unique_combination:
+          arguments: { columns: [service_date, route] }
+
+  - name: stats_coverage
+    description: Scored share and ghosts over the last 7 complete days, overall ('*') and per line.
+    columns:
+      - name: route
+        data_tests: [unique, not_null]
+
+  - name: stats_stations
+    description: The scored stations with their names and who's been more accurate lately (stats/stations.json).
+    columns:
+      - name: station_id
+        data_tests: [unique, not_null]
+      - name: leader
+        data_tests:
+          - accepted_values:
+              arguments: { values: [so, cta, tie] }
+
+unit_tests:
+  - name: stats_roll_up_from_the_pairs_not_from_averages
+    model: stats_scoreboard
+    overrides:
+      vars: { model_date: "2026-12-10", min_cell_pairs: 2, data_source: live }
+    given:
+      - input: ref('int_scored_pairs')
+        rows:
+          # 12-09 (last 7 days and all time) and 11-30 (all time only); 12-10 is today: not complete, left out;
+          # a replay row never counts for live.
+          - { source: live, model_version: v1, service_date: 2026-12-09, route: Red, station_id: A, horizon_bucket: "2-5", cta_error_s: 10, so_error_s: 20, cta_adj_s: 10, so_adj_s: 20, is_bias_corrected: false, winner: cta }
+          - { source: live, model_version: v2, service_date: 2026-12-09, route: Blue, station_id: B, horizon_bucket: "0-2", cta_error_s: 30, so_error_s: 0, cta_adj_s: 30, so_adj_s: 0, is_bias_corrected: false, winner: so }
+          - { source: live, model_version: v1, service_date: 2026-11-30, route: Red, station_id: A, horizon_bucket: "2-5", cta_error_s: 50, so_error_s: 10, cta_adj_s: 50, so_adj_s: 10, is_bias_corrected: false, winner: so }
+          - { source: live, service_date: 2026-12-10, route: Red, station_id: A, horizon_bucket: "2-5", cta_error_s: 99, so_error_s: 0, cta_adj_s: 99, so_adj_s: 0, is_bias_corrected: false, winner: so }
+          - { source: replay, service_date: 2026-12-09, route: Red, station_id: A, horizon_bucket: "2-5", cta_error_s: 99, so_error_s: 0, cta_adj_s: 99, so_adj_s: 0, is_bias_corrected: false, winner: so }
+    expect:
+      rows:
+        - { period: last_7_days, scope: overall, route: null, station_id: null, model_version: null, horizon_bucket: null, pairs: 2, enough_pairs: true, so_wins: 1, cta_wins: 1, so_mae_s: 10, cta_mae_s: 20 }
+        - { period: last_7_days, scope: line, route: Blue, station_id: null, model_version: null, horizon_bucket: null, pairs: 1, enough_pairs: false, so_wins: 1, cta_wins: 0, so_mae_s: 0, cta_mae_s: 30 }
+        - { period: last_7_days, scope: line, route: Red, station_id: null, model_version: null, horizon_bucket: null, pairs: 1, enough_pairs: false, so_wins: 0, cta_wins: 1, so_mae_s: 20, cta_mae_s: 10 }
+        - { period: last_7_days, scope: station, route: null, station_id: A, model_version: null, horizon_bucket: null, pairs: 1, enough_pairs: false, so_wins: 0, cta_wins: 1, so_mae_s: 20, cta_mae_s: 10 }
+        - { period: last_7_days, scope: station, route: null, station_id: B, model_version: null, horizon_bucket: null, pairs: 1, enough_pairs: false, so_wins: 1, cta_wins: 0, so_mae_s: 0, cta_mae_s: 30 }
+        - { period: last_7_days, scope: horizon, route: null, station_id: null, model_version: null, horizon_bucket: "0-2", pairs: 1, enough_pairs: false, so_wins: 1, cta_wins: 0, so_mae_s: 0, cta_mae_s: 30 }
+        - { period: last_7_days, scope: horizon, route: null, station_id: null, model_version: null, horizon_bucket: "2-5", pairs: 1, enough_pairs: false, so_wins: 0, cta_wins: 1, so_mae_s: 20, cta_mae_s: 10 }
+        - { period: last_7_days, scope: line_horizon, route: Blue, station_id: null, model_version: null, horizon_bucket: "0-2", pairs: 1, enough_pairs: false, so_wins: 1, cta_wins: 0, so_mae_s: 0, cta_mae_s: 30 }
+        - { period: last_7_days, scope: line_horizon, route: Red, station_id: null, model_version: null, horizon_bucket: "2-5", pairs: 1, enough_pairs: false, so_wins: 0, cta_wins: 1, so_mae_s: 20, cta_mae_s: 10 }
+        - { period: last_7_days, scope: model_version, route: null, station_id: null, model_version: v1, horizon_bucket: null, pairs: 1, enough_pairs: false, so_wins: 0, cta_wins: 1, so_mae_s: 20, cta_mae_s: 10 }
+        - { period: last_7_days, scope: model_version, route: null, station_id: null, model_version: v2, horizon_bucket: null, pairs: 1, enough_pairs: false, so_wins: 1, cta_wins: 0, so_mae_s: 0, cta_mae_s: 30 }
+        - { period: all_time, scope: overall, route: null, station_id: null, model_version: null, horizon_bucket: null, pairs: 3, enough_pairs: true, so_wins: 2, cta_wins: 1, so_mae_s: 10, cta_mae_s: 30 }
+        - { period: all_time, scope: line, route: Blue, station_id: null, model_version: null, horizon_bucket: null, pairs: 1, enough_pairs: false, so_wins: 1, cta_wins: 0, so_mae_s: 0, cta_mae_s: 30 }
+        - { period: all_time, scope: line, route: Red, station_id: null, model_version: null, horizon_bucket: null, pairs: 2, enough_pairs: true, so_wins: 1, cta_wins: 1, so_mae_s: 15, cta_mae_s: 30 }
+        - { period: all_time, scope: station, route: null, station_id: A, model_version: null, horizon_bucket: null, pairs: 2, enough_pairs: true, so_wins: 1, cta_wins: 1, so_mae_s: 15, cta_mae_s: 30 }
+        - { period: all_time, scope: station, route: null, station_id: B, model_version: null, horizon_bucket: null, pairs: 1, enough_pairs: false, so_wins: 1, cta_wins: 0, so_mae_s: 0, cta_mae_s: 30 }
+        - { period: all_time, scope: horizon, route: null, station_id: null, model_version: null, horizon_bucket: "0-2", pairs: 1, enough_pairs: false, so_wins: 1, cta_wins: 0, so_mae_s: 0, cta_mae_s: 30 }
+        - { period: all_time, scope: horizon, route: null, station_id: null, model_version: null, horizon_bucket: "2-5", pairs: 2, enough_pairs: true, so_wins: 1, cta_wins: 1, so_mae_s: 15, cta_mae_s: 30 }
+        - { period: all_time, scope: line_horizon, route: Blue, station_id: null, model_version: null, horizon_bucket: "0-2", pairs: 1, enough_pairs: false, so_wins: 1, cta_wins: 0, so_mae_s: 0, cta_mae_s: 30 }
+        - { period: all_time, scope: line_horizon, route: Red, station_id: null, model_version: null, horizon_bucket: "2-5", pairs: 2, enough_pairs: true, so_wins: 1, cta_wins: 1, so_mae_s: 15, cta_mae_s: 30 }
+        - { period: all_time, scope: model_version, route: null, station_id: null, model_version: v1, horizon_bucket: null, pairs: 2, enough_pairs: true, so_wins: 1, cta_wins: 1, so_mae_s: 15, cta_mae_s: 30 }
+        - { period: all_time, scope: model_version, route: null, station_id: null, model_version: v2, horizon_bucket: null, pairs: 1, enough_pairs: false, so_wins: 1, cta_wins: 0, so_mae_s: 0, cta_mae_s: 30 }
+
+  - name: last_7_days_means_the_7_complete_days_up_to_yesterday
+    model: stats_scoreboard
+    overrides:
+      vars: { model_date: "2026-12-10", data_source: live }
+    given:
+      - input: ref('int_scored_pairs')
+        rows:
+          # as of 12-09: 12-03 is the 7th day back (in), 12-02 the 8th (all time only)
+          - { source: live, model_version: v1, service_date: 2026-12-03, route: Red, station_id: A, horizon_bucket: "2-5", cta_error_s: 10, so_error_s: 20, cta_adj_s: 10, so_adj_s: 20, is_bias_corrected: false, winner: cta }
+          - { source: live, model_version: v1, service_date: 2026-12-02, route: Red, station_id: A, horizon_bucket: "2-5", cta_error_s: 10, so_error_s: 20, cta_adj_s: 10, so_adj_s: 20, is_bias_corrected: false, winner: cta }
+    expect:
+      rows:
+        - { period: last_7_days, scope: overall, pairs: 1 }
+        - { period: last_7_days, scope: line, pairs: 1 }
+        - { period: last_7_days, scope: station, pairs: 1 }
+        - { period: last_7_days, scope: horizon, pairs: 1 }
+        - { period: last_7_days, scope: line_horizon, pairs: 1 }
+        - { period: last_7_days, scope: model_version, pairs: 1 }
+        - { period: all_time, scope: overall, pairs: 2 }
+        - { period: all_time, scope: line, pairs: 2 }
+        - { period: all_time, scope: station, pairs: 2 }
+        - { period: all_time, scope: horizon, pairs: 2 }
+        - { period: all_time, scope: line_horizon, pairs: 2 }
+        - { period: all_time, scope: model_version, pairs: 2 }
+
+  - name: station_leader_by_mae_with_a_tie_band_and_the_honesty_rule
+    model: stats_stations
+    overrides:
+      vars: { model_date: "2026-12-10", leader_tie_seconds: 5 }
+    given:
+      - input: ref('dim_stations')
+        rows:
+          # three scored stations (in SCORED_STATIONS) and one that isn't
+          - { station_id: "40380", station_name: Clark/Lake, routes: "Blue,Brn", lat: 41.8, lon: -87.6, is_accessible: true }
+          - { station_id: "41400", station_name: Roosevelt, routes: "G,Org,Red", lat: 41.8, lon: -87.6, is_accessible: true }
+          - { station_id: "40460", station_name: Merchandise Mart, routes: "Brn,P", lat: 41.8, lon: -87.6, is_accessible: true }
+          - { station_id: "40890", station_name: O'Hare, routes: Blue, lat: 41.9, lon: -87.9, is_accessible: true }
+      - input: ref('stats_scoreboard')
+        rows:
+          - { period: last_7_days, scope: station, station_id: "40380", pairs: 400, enough_pairs: true, so_win_rate: 0.6, cta_win_rate: 0.3, so_mae_s: 30, cta_mae_s: 40 }
+          - { period: last_7_days, scope: station, station_id: "41400", pairs: 400, enough_pairs: true, so_win_rate: 0.6, cta_win_rate: 0.3, so_mae_s: 40, cta_mae_s: 43 }
+          - { period: last_7_days, scope: station, station_id: "40460", pairs: 10, enough_pairs: false, so_win_rate: 0.9, cta_win_rate: 0.1, so_mae_s: 5, cta_mae_s: 90 }
+          # all time doesn't decide the leader
+          - { period: all_time, scope: station, station_id: "40460", pairs: 900, enough_pairs: true, so_win_rate: 0.9, cta_win_rate: 0.1, so_mae_s: 5, cta_mae_s: 90 }
+    expect:
+      rows:
+        - { station_id: "40380", pairs: 400, leader: so }
+        - { station_id: "41400", pairs: 400, leader: tie }
+        - { station_id: "40460", pairs: 10, leader: null }

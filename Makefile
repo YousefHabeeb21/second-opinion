@@ -13,7 +13,7 @@ GIT_SHA := $(shell git rev-parse --short=7 HEAD 2>/dev/null || echo nogit)$(if $
 .PHONY: help up down clean ps logs env-check local-guard wait-floci tf-local tf awsl bootstrap check fmt validate lint \
         test-go ingest-build synth replay ingest ingest-stop stream-stats redrive \
         test-py processor processor-stop lake-stats gtfs model-publish dbt dbt-build dbt-tmp-clean hooks \
-        airflow airflow-stop test-airflow
+        airflow airflow-stop test-airflow stats-publish maintain
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-12s\033[0m %s\n",$$1,$$2}'
@@ -157,6 +157,16 @@ test-airflow: ## Airflow: ruff, ruff format --check, DAG tests (in Docker)
 	docker build -q --target test --build-context dbt=transform/dbt --build-context processor=services/processor \
 	  -t second-opinion/airflow:test orchestration/airflow >/dev/null
 	docker run --rm second-opinion/airflow:test
+
+# P5: write the dashboard's stats/*.json from dbt's stats_* tables. The publish DAG runs the same each night.
+stats-publish: env-check ## Publish stats/scoreboard.json + stats/stations.json (STATS_ARGS=--dry-run | --allow-dirty)
+	$(COMPOSE) build -q processor
+	$(COMPOSE) run --rm -T --no-deps processor python -m processor.publish_stats $(STATS_ARGS)
+
+# P5: compact the lake's tables and expire old snapshots. The iceberg_maintenance DAG runs the same each morning.
+maintain: env-check ## Compact Iceberg tables + expire snapshots (MAINT_ARGS="--dry-run" or "--only raw.train_positions")
+	$(COMPOSE) build -q processor
+	$(COMPOSE) run --rm -T --no-deps processor python -m processor.maintain $(MAINT_ARGS)
 
 # ── P3: dbt (SQL models + tests) ─────────────────────────────────────────
 # Runs in a one-shot container against Trino. It only reads raw.* and ref.*, and writes its own schemas.

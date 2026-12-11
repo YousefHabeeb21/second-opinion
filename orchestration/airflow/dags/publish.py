@@ -5,7 +5,8 @@ test passed. The event names the version that was tested, and exactly that one i
 dbt writes the model table before its tests run, so a version that failed them is still in the table and must
 never be picked by the newest-version rule. The same command as `make model-publish` otherwise, with every
 publish rule still applied (C5). The processor picks the new model up at its next pointer check.
-Step 3 adds stats/*.json here.
+publish_stats, alongside: the dashboard's history files, stats/scoreboard.json and stats/stations.json, from
+the stats_* tables tonight's build just made (the same command as `make stats-publish`).
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from include.tasks import DEFAULT_ARGS, MACROS, NIGHTLY_BUILT, START, processor_
 
 with DAG(
     dag_id="publish",
-    description="Publish the model version tonight's build tested to s3://SERVING_BUCKET/model/",
+    description="Publish tonight's tested model (model/) and the dashboard's stats (stats/) to the serving bucket",
     schedule=NIGHTLY_BUILT,
     start_date=START,
     catchup=False,
@@ -30,5 +31,12 @@ with DAG(
         task_id="publish_model",
         bash_command=processor_module(
             "processor.publish_model", "--version {{ version_under_test(triggering_asset_events) }}"
+        ),
+    )
+    # Same check as the model: only stats from tonight's build, from committed SQL (stats_meta says which).
+    BashOperator(
+        task_id="publish_stats",
+        bash_command=processor_module(
+            "processor.publish_stats", "--version {{ version_under_test(triggering_asset_events) }}"
         ),
     )

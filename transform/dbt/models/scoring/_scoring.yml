@@ -152,29 +152,49 @@ unit_tests:
         # 12-10 learns from 12-09 only: not 12-10 itself (look-ahead), not 12-02 (8 days back), not the unpaired row.
         - { source: live, service_date: 2026-12-10, station_id: A, cta_bias_s: 30, so_bias_s: 10, bias_pairs: 1 }
 
-  - name: scoreboard_subtracts_bias_and_counts_wins_and_ties
-    model: fct_scoreboard_daily
+  - name: scored_pairs_subtract_bias_and_pick_the_winner
+    model: int_scored_pairs
     overrides:
-      vars: { tie_seconds: 5, min_cell_pairs: 200 }
+      vars: { tie_seconds: 5, min_bias_pairs: 50 }
     given:
       - input: ref('fct_prediction_pairs')
         rows:
           # bias at A: CTA +60 s, ours 0. Corrected: (10 vs 21) CTA wins, (3 vs 3) tie, (-110 vs 0) we win.
-          - { source: live, service_date: 2026-12-10, route: Red, station_id: A, hour_of_day: 12, horizon_bucket: "2-5", model_version: v1, is_paired: true, has_truth: true, cta_error_s: 70, so_error_s: 21 }
-          - { source: live, service_date: 2026-12-10, route: Red, station_id: A, hour_of_day: 12, horizon_bucket: "2-5", model_version: v1, is_paired: true, has_truth: true, cta_error_s: 63, so_error_s: 3 }
-          - { source: live, service_date: 2026-12-10, route: Red, station_id: A, hour_of_day: 12, horizon_bucket: "2-5", model_version: v1, is_paired: true, has_truth: true, cta_error_s: -50, so_error_s: 0 }
-          # unpaired: not on the scoreboard
-          - { source: live, service_date: 2026-12-10, route: Red, station_id: A, hour_of_day: 12, horizon_bucket: "2-5", model_version: null, is_paired: false, has_truth: true, cta_error_s: 5, so_error_s: null }
-          # station B: its bias comes from too few earlier pairs, so it is not applied
-          - { source: live, service_date: 2026-12-10, route: Red, station_id: B, hour_of_day: 12, horizon_bucket: "2-5", model_version: v1, is_paired: true, has_truth: true, cta_error_s: 70, so_error_s: 21 }
+          - { source: live, cta_event_id: a1, service_date: 2026-12-10, station_id: A, horizon_bucket: "2-5", is_paired: true, has_truth: true, cta_error_s: 70, so_error_s: 21 }
+          - { source: live, cta_event_id: a2, service_date: 2026-12-10, station_id: A, horizon_bucket: "2-5", is_paired: true, has_truth: true, cta_error_s: 63, so_error_s: 3 }
+          - { source: live, cta_event_id: a3, service_date: 2026-12-10, station_id: A, horizon_bucket: "2-5", is_paired: true, has_truth: true, cta_error_s: -50, so_error_s: 0 }
+          # unpaired, and beyond the horizon: not scored
+          - { source: live, cta_event_id: a4, service_date: 2026-12-10, station_id: A, horizon_bucket: "2-5", is_paired: false, has_truth: true, cta_error_s: 5, so_error_s: null }
+          - { source: live, cta_event_id: a5, service_date: 2026-12-10, station_id: A, horizon_bucket: null, is_paired: true, has_truth: true, cta_error_s: 5, so_error_s: 5 }
+          # station B: too few earlier pairs, so no correction; replay's bias never applies to live
+          - { source: live, cta_event_id: b1, service_date: 2026-12-10, station_id: B, horizon_bucket: "2-5", is_paired: true, has_truth: true, cta_error_s: 70, so_error_s: 21 }
       - input: ref('int_station_bias')
         rows:
           - { source: live, service_date: 2026-12-10, station_id: A, cta_bias_s: 60, so_bias_s: 0, bias_pairs: 60 }
           - { source: live, service_date: 2026-12-10, station_id: B, cta_bias_s: 60, so_bias_s: 0, bias_pairs: 3 }
+          - { source: replay, service_date: 2026-12-10, station_id: B, cta_bias_s: 60, so_bias_s: 0, bias_pairs: 999 }
     expect:
       rows:
-        - { route: Red, station_id: A, pairs: 3, enough_pairs: false, bias_corrected_pairs: 3, so_wins: 1, cta_wins: 1, ties: 1, cta_mae_s: 41, so_mae_s: 8, cta_mae_raw_s: 61, so_mae_raw_s: 8, cta_within_1min: 1, so_within_1min: 3 }
-        # raw errors (70 vs 21): we win
+        - { cta_event_id: a1, cta_adj_s: 10, so_adj_s: 21, is_bias_corrected: true, winner: cta }
+        - { cta_event_id: a2, cta_adj_s: 3, so_adj_s: 3, is_bias_corrected: true, winner: tie }
+        - { cta_event_id: a3, cta_adj_s: -110, so_adj_s: 0, is_bias_corrected: true, winner: so }
+        - { cta_event_id: b1, cta_adj_s: 70, so_adj_s: 21, is_bias_corrected: false, winner: so }
+
+  - name: scoreboard_subtracts_bias_and_counts_wins_and_ties
+    model: fct_scoreboard_daily
+    overrides:
+      vars: { min_cell_pairs: 3 }
+    given:
+      - input: ref('int_scored_pairs')
+        rows:
+          # the three corrected pairs at A above, and B (uncorrected)
+          - { source: live, service_date: 2026-12-10, route: Red, station_id: A, hour_of_day: 12, horizon_bucket: "2-5", model_version: v1, cta_error_s: 70, so_error_s: 21, cta_adj_s: 10, so_adj_s: 21, is_bias_corrected: true, winner: cta }
+          - { source: live, service_date: 2026-12-10, route: Red, station_id: A, hour_of_day: 12, horizon_bucket: "2-5", model_version: v1, cta_error_s: 63, so_error_s: 3, cta_adj_s: 3, so_adj_s: 3, is_bias_corrected: true, winner: tie }
+          - { source: live, service_date: 2026-12-10, route: Red, station_id: A, hour_of_day: 12, horizon_bucket: "2-5", model_version: v1, cta_error_s: -50, so_error_s: 0, cta_adj_s: -110, so_adj_s: 0, is_bias_corrected: true, winner: so }
+          - { source: live, service_date: 2026-12-10, route: Red, station_id: B, hour_of_day: 12, horizon_bucket: "2-5", model_version: v1, cta_error_s: 70, so_error_s: 21, cta_adj_s: 70, so_adj_s: 21, is_bias_corrected: false, winner: so }
+    expect:
+      rows:
+        - { route: Red, station_id: A, pairs: 3, enough_pairs: true, bias_corrected_pairs: 3, so_wins: 1, cta_wins: 1, ties: 1, cta_mae_s: 41, so_mae_s: 8, cta_mae_raw_s: 61, so_mae_raw_s: 8, cta_within_1min: 1, so_within_1min: 3 }
         - { route: Red, station_id: B, pairs: 1, enough_pairs: false, bias_corrected_pairs: 0, so_wins: 1, cta_wins: 0, ties: 0, cta_mae_s: 70, so_mae_s: 21, cta_mae_raw_s: 70, so_mae_raw_s: 21, cta_within_1min: 0, so_within_1min: 1 }
 
   - name: our_repeats_keep_the_newest_write
