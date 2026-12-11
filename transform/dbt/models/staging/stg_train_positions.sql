@@ -10,7 +10,8 @@ with source as (
 ranked as (
     select
         *,
-        row_number() over (partition by event_id order by polled_at, ingested_at) as copy_number
+        -- event_id = hash(route|run|predicted_at) (C7): the same groups, and a filter on predicted_at can reach the scan.
+        row_number() over (partition by route, run_number, predicted_at order by polled_at, ingested_at) as copy_number
     from source
 )
 

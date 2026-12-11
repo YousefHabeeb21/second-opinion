@@ -26,6 +26,12 @@ models:
       - name: station_id
         data_tests: [not_null]
 
+  - name: stg_model_predictions
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: stop_id
+        data_tests: [not_null]
   - name: stg_station_passages
     description: Every detected passage, once each, current DATA_SOURCE only (the truth, PLAN.md C4).
     columns:
@@ -90,18 +96,19 @@ unit_tests:
         rows:
           # Two copies of reading "a". The later poll reached the lake first (e.g. after a redrive),
           # but the copy to keep is the earlier poll: the first time CTA reported it.
-          - { event_id: a, source: live, polled_at: "2026-12-09 22:00:15", ingested_at: "2026-12-09 22:00:16", run_number: "801-second-poll" }
-          - { event_id: a, source: live, polled_at: "2026-12-09 22:00:00", ingested_at: "2026-12-09 22:05:00", run_number: "801" }
-          - { event_id: b, source: live, polled_at: "2026-12-09 22:00:00", ingested_at: "2026-12-09 22:00:01", run_number: "802" }
+          # (Copies share the reading's own columns, route|run|predicted_at, which event_id is a hash of; heading tells them apart here.)
+          - { event_id: a, source: live, route: Red, run_number: "801", predicted_at: "2026-12-09 21:59:50", polled_at: "2026-12-09 22:00:15", ingested_at: "2026-12-09 22:00:16", heading: 2 }
+          - { event_id: a, source: live, route: Red, run_number: "801", predicted_at: "2026-12-09 21:59:50", polled_at: "2026-12-09 22:00:00", ingested_at: "2026-12-09 22:05:00", heading: 1 }
+          - { event_id: b, source: live, route: Red, run_number: "802", predicted_at: "2026-12-09 21:59:50", polled_at: "2026-12-09 22:00:00", ingested_at: "2026-12-09 22:00:01", heading: 1 }
           # Events from before ingest sent a source count as live, like the processor treats them.
-          - { event_id: d, source: null, polled_at: "2026-12-09 22:00:00", ingested_at: "2026-12-09 22:00:01", run_number: "804" }
+          - { event_id: d, source: null, route: Red, run_number: "804", predicted_at: "2026-12-09 21:59:50", polled_at: "2026-12-09 22:00:00", ingested_at: "2026-12-09 22:00:01", heading: 1 }
           # Replayed practice data must never reach the model.
-          - { event_id: c, source: replay, polled_at: "2026-12-09 22:00:00", ingested_at: "2026-12-09 22:00:01", run_number: "803" }
+          - { event_id: c, source: replay, route: Red, run_number: "803", predicted_at: "2026-12-09 21:59:50", polled_at: "2026-12-09 22:00:00", ingested_at: "2026-12-09 22:00:01", heading: 1 }
     expect:
       rows:
-        - { event_id: a, run_number: "801" }
-        - { event_id: b, run_number: "802" }
-        - { event_id: d, run_number: "804" }
+        - { event_id: a, run_number: "801", heading: 1 }
+        - { event_id: b, run_number: "802", heading: 1 }
+        - { event_id: d, run_number: "804", heading: 1 }
 
   - name: predictions_keep_the_earliest_poll
     model: stg_cta_predictions

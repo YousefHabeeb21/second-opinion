@@ -24,6 +24,9 @@ sources:
       - name: station_passages
         description: Every detected station passage, the "truth" (PLAN.md C4).
         loaded_at_field: passed_at
+      - name: model_predictions
+        description: Second Opinion's own ETAs (P4), one per train, scored station visit and poll.
+        loaded_at_field: made_at
 
   - name: ref
     description: CTA's GTFS timetable, rail only, written by the GTFS loader (processor.gtfs, `make gtfs`).

@@ -75,6 +75,10 @@ services:
     ports: ["8090:8080"]
     volumes:
       - ./infra/local/trino/catalog:/etc/trino/catalog:ro
+      # A fixed 3 GB heap. The image default is 80% of the RAM it can see (6+ GB of Docker's 8), which left
+      # too little for Floci and the others: Trino was killed mid-build twice on 2026-12-10. With a fixed heap,
+      # a too-big query fails with an error instead (Trino caps a query at ~30% of the heap).
+      - ./infra/local/trino/etc/jvm.config:/etc/trino/jvm.config:ro
       - ./infra/local/trino/bootstrap.sql:/opt/so/bootstrap.sql:ro
     depends_on: [iceberg-rest]
     healthcheck:

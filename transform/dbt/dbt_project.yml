@@ -25,6 +25,10 @@ models:
       +schema: "{{ env_var('MODEL_NAMESPACE') }}"
       +materialized: table
       +table_type: iceberg
+    scoring:
+      +schema: "{{ env_var('MARTS_NAMESPACE') }}"
+      +materialized: table
+      +table_type: iceberg
 
 vars:
   # Model v1 settings (PLAN.md C5). Override one for a run with --vars '{min_segment_samples: 30}'.
@@ -32,6 +36,19 @@ vars:
   min_segment_samples: 20     # fewer traversals than this at a level -> fall back to the next, broader level
   max_segment_seconds: 1800   # longer than 30 min between two neighbouring stations is not travel
   cta_timezone: America/Chicago  # CTA's clock: day types and hours use it
+  # Scoring settings (PLAN.md C4). Changing one changes what the scoreboard means: note it in C4.
+  score_days: 2               # rebuild this many Chicago service days (today included) on every build
+  truth_wait_minutes: 30      # a prediction is scored once this long has passed (its train has had time to arrive)
+  pairing_window_seconds: 20  # ours must be made at or before CTA's poll, and no more than this earlier
+  horizon_max_minutes: 15     # only predictions this close to the actual arrival are scored
+  tie_seconds: 5              # errors this close count as a tie
+  bias_days: 7                # bias correction learns from this many days before the day scored
+  min_cell_pairs: 200         # fewer pairs than this in a scoreboard cell: shown as "not enough data"
+  min_bias_pairs: 50          # a station's bias is corrected only with at least this many earlier pairs
+  truth_early_seconds: 30     # a passage this long before CTA's poll still counts (the train was at the platform)
+  truth_window_minutes: 30    # look this far after the poll for the arrival; keep <= truth_wait_minutes
+  # The processor predicts further ahead (PREDICTION_HORIZON_MAX_MIN, 30) than scoring judges: scoring buckets by
+  # the ACTUAL arrival, so a processor cap at 15 would silently drop our worst over-predictions (C4).
 
 flags:
   # dbt-trino's future default; set now to silence its warning. Local Trino uses plain http (no certificate).

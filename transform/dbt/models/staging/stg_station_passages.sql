@@ -8,7 +8,8 @@ with source as (
 ranked as (
     select
         *,
-        row_number() over (partition by event_id order by detected_at, first_gone_at, passed_at) as copy_number
+        -- event_id = hash(source|route|run|station|passed_at): the same groups, and a filter on passed_at can reach the scan.
+        row_number() over (partition by route, run_number, station_id, passed_at order by detected_at, first_gone_at) as copy_number
     from source
 )
 

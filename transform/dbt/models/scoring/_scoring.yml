@@ -1,0 +1,193 @@
+version: 2
+
+# The head-to-head (PLAN.md C4). Rebuilt on every `dbt build`: pairs for the last score_days service days,
+# the rest in full. Settings are dbt vars in dbt_project.yml.
+models:
+  - name: int_prediction_truth
+    description: Every detected passage with the platform it happened on, the truth both predictors are scored against.
+    columns:
+      - name: passage_id
+        data_tests: [unique, not_null]
+      - name: stop_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: { to: ref('dim_stops'), field: stop_id }
+
+  - name: fct_prediction_pairs
+    description: One row per live CTA prediction, with ours from the same moment (if any) and the actual arrival (if seen).
+    columns:
+      - name: cta_event_id
+        data_tests: [unique, not_null]
+      - name: service_date
+        data_tests: [not_null]
+      - name: horizon_bucket
+        description: Null when there is no truth, or the train came more than horizon_max_minutes after the prediction.
+        data_tests:
+          - accepted_values:
+              arguments: { values: ['0-2', '2-5', '5-10', '10-15'] }
+
+  - name: int_station_bias
+    description: Each predictor's median signed error per station, from the bias_days days before each service day.
+    data_tests:
+      - unique_combination:
+          arguments: { columns: [service_date, station_id] }
+
+  - name: fct_scoreboard_daily
+    description: The scoreboard, per day, line, station, hour, horizon and model version. Bias-corrected errors for the headline, raw kept too.
+    data_tests:
+      - unique_combination:
+          arguments: { columns: [service_date, route, station_id, hour_of_day, horizon_bucket, model_version] }
+    columns:
+      - name: horizon_bucket
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: { values: ['0-2', '2-5', '5-10', '10-15'] }
+      - name: model_version
+        data_tests: [not_null]
+
+  - name: fct_scoring_coverage
+    description: How much of CTA's output could be scored, per day and line.
+    data_tests:
+      - unique_combination:
+          arguments: { columns: [service_date, route] }
+
+  - name: fct_schedule_only_predictions
+    description: CTA's schedule-only countdowns, with whether a real train came ("ghosts" did not).
+    columns:
+      - name: cta_event_id
+        data_tests: [unique, not_null]
+
+unit_tests:
+  - name: truth_is_on_the_platform_the_train_was_heading_to
+    model: int_prediction_truth
+    given:
+      - input: ref('stg_station_passages')
+        rows:
+          - { event_id: p1, route: Brn, run_number: "424", station_id: "40460", passed_at: "2026-12-10 18:05:00+00:00", uncertainty_s: 7, last_seen_at: "2026-12-10 18:04:50+00:00" }
+      - input: ref('stg_train_positions')
+        rows:
+          # the reading at last_seen_at, still showing Merchandise Mart next: its platform is the truth's
+          - { route: Brn, run_number: "424", predicted_at: "2026-12-10 18:04:50+00:00", next_station_id: "40460", next_stop_id: "30091" }
+          # an earlier reading (another platform would mean another visit): not used
+          - { route: Brn, run_number: "424", predicted_at: "2026-12-10 18:04:30+00:00", next_station_id: "40460", next_stop_id: "30090" }
+    expect:
+      rows:
+        - { passage_id: p1, stop_id: "30091", passed_at: "2026-12-10 18:05:00+00:00" }
+
+  - name: pairs_judge_both_at_the_same_moment_on_the_same_platform
+    model: fct_prediction_pairs
+    description: >
+      Built at 19:00 UTC with a 30 min truth wait and a 20 s pairing window. Ours must be the latest made at or
+      before CTA's poll and no more than 20 s earlier; truth is the first passage of that train on that platform.
+    overrides:
+      vars: { truth_wait_minutes: 30, pairing_window_seconds: 20, horizon_max_minutes: 15, truth_early_seconds: 30, truth_window_minutes: 30 }
+      macros: { is_incremental: false, build_timestamp: "timestamp '2026-12-10 19:00:00 UTC'" }
+    given:
+      - input: ref('stg_cta_predictions')
+        rows:
+          # c1: Red 812, platform 30001, polled 18:00 (12:00 Chicago), says 18:05
+          - { event_id: c1, route: Red, run_number: "812", station_id: "41400", stop_id: "30001", polled_at: "2026-12-10 18:00:00+00:00", arrival_at: "2026-12-10 18:05:00+00:00", is_scheduled: false, is_delayed: false }
+          # c2: the same train's later visit, other platform: our only answer for it is 60 s too old
+          - { event_id: c2, route: Red, run_number: "812", station_id: "41400", stop_id: "30002", polled_at: "2026-12-10 18:00:00+00:00", arrival_at: "2026-12-10 18:20:00+00:00", is_scheduled: false, is_delayed: false }
+          # schedule-only: scored elsewhere
+          - { event_id: c3, route: Red, run_number: "812", station_id: "41400", stop_id: "30001", polled_at: "2026-12-10 18:00:00+00:00", arrival_at: "2026-12-10 18:05:00+00:00", is_scheduled: true, is_delayed: false }
+          # polled 10 min before the build: its train may not have come yet, so not scored this time
+          - { event_id: c4, route: Red, run_number: "812", station_id: "41400", stop_id: "30001", polled_at: "2026-12-10 18:50:00+00:00", arrival_at: "2026-12-10 18:55:00+00:00", is_scheduled: false, is_delayed: false }
+          # c5: no answer from us and no passage seen
+          - { event_id: c5, route: Red, run_number: "900", station_id: "41400", stop_id: "30001", polled_at: "2026-12-10 18:10:00+00:00", arrival_at: "2026-12-10 18:12:00+00:00", is_scheduled: false, is_delayed: false }
+          # c6: 05:30 UTC = 23:30 on 12-09 in Chicago; edges of the pairing window; train already at the platform
+          - { event_id: c6, route: Red, run_number: "700", station_id: "41400", stop_id: "30001", polled_at: "2026-12-10 05:30:00+00:00", arrival_at: "2026-12-10 05:31:00+00:00", is_scheduled: false, is_delayed: false }
+          # c7: a passage 31 s before the poll is too early (a previous visit); the next one is exactly 15 min out
+          - { event_id: c7, route: Red, run_number: "701", station_id: "41400", stop_id: "30001", polled_at: "2026-12-10 06:00:00+00:00", arrival_at: "2026-12-10 06:14:00+00:00", is_scheduled: false, is_delayed: false }
+          # c8: came 15 min 1 s after the poll: beyond the horizon
+          - { event_id: c8, route: Red, run_number: "702", station_id: "41400", stop_id: "30001", polled_at: "2026-12-10 07:00:00+00:00", arrival_at: "2026-12-10 07:14:00+00:00", is_scheduled: false, is_delayed: false }
+      - input: ref('stg_model_predictions')
+        rows:
+          - { event_id: s1, route: Red, run_number: "812", stop_id: "30001", made_at: "2026-12-10 17:59:50+00:00", eta: "2026-12-10 18:04:00+00:00", model_version: v1 }
+          - { event_id: s2, route: Red, run_number: "812", stop_id: "30001", made_at: "2026-12-10 17:59:45+00:00", eta: "2026-12-10 18:10:00+00:00", model_version: v1 }
+          - { event_id: s3, route: Red, run_number: "812", stop_id: "30001", made_at: "2026-12-10 18:00:05+00:00", eta: "2026-12-10 18:00:00+00:00", model_version: v1 }
+          - { event_id: s4, route: Red, run_number: "812", stop_id: "30002", made_at: "2026-12-10 17:59:00+00:00", eta: "2026-12-10 18:19:00+00:00", model_version: v1 }
+          # exactly 20 s before c6's poll: outside the window; exactly at the poll: inside
+          - { event_id: s6, route: Red, run_number: "700", stop_id: "30001", made_at: "2026-12-10 05:29:40+00:00", eta: "2026-12-10 05:40:00+00:00", model_version: v1 }
+          - { event_id: s7, route: Red, run_number: "700", stop_id: "30001", made_at: "2026-12-10 05:30:00+00:00", eta: "2026-12-10 05:30:30+00:00", model_version: v1 }
+      - input: ref('int_prediction_truth')
+        rows:
+          - { passage_id: t1, route: Red, run_number: "812", station_id: "41400", stop_id: "30001", passed_at: "2026-12-10 18:04:30+00:00", uncertainty_s: 7 }
+          - { passage_id: t2, route: Red, run_number: "812", station_id: "41400", stop_id: "30002", passed_at: "2026-12-10 18:21:00+00:00", uncertainty_s: 7 }
+          - { passage_id: t3, route: Red, run_number: "812", station_id: "41400", stop_id: "30001", passed_at: "2026-12-10 18:25:00+00:00", uncertainty_s: 7 }
+          - { passage_id: t6, route: Red, run_number: "700", station_id: "41400", stop_id: "30001", passed_at: "2026-12-10 05:29:40+00:00", uncertainty_s: 7 }
+          - { passage_id: t7a, route: Red, run_number: "701", station_id: "41400", stop_id: "30001", passed_at: "2026-12-10 05:59:29+00:00", uncertainty_s: 7 }
+          - { passage_id: t7b, route: Red, run_number: "701", station_id: "41400", stop_id: "30001", passed_at: "2026-12-10 06:15:00+00:00", uncertainty_s: 7 }
+          - { passage_id: t8, route: Red, run_number: "702", station_id: "41400", stop_id: "30001", passed_at: "2026-12-10 07:15:01+00:00", uncertainty_s: 7 }
+    expect:
+      rows:
+        # s1 (10 s before the poll) beats s2 (older) and s3 (after the poll). Came 18:04:30: 4.5 min out.
+        # CTA said 30 s late, we said 30 s early.
+        - { cta_event_id: c1, service_date: 2026-12-10, hour_of_day: 12, is_paired: true, so_eta: "2026-12-10 18:04:00+00:00", passage_id: t1, horizon_bucket: "2-5", cta_error_s: 30, so_error_s: -30 }
+        # unpaired; came 21 min after the poll: beyond the horizon, so never on the scoreboard
+        - { cta_event_id: c2, service_date: 2026-12-10, hour_of_day: 12, is_paired: false, so_eta: null, passage_id: t2, horizon_bucket: null, cta_error_s: -60, so_error_s: null }
+        - { cta_event_id: c5, service_date: 2026-12-10, hour_of_day: 12, is_paired: false, so_eta: null, passage_id: null, horizon_bucket: null, cta_error_s: null, so_error_s: null }
+        # the Chicago day and hour; s7 (at the poll) not s6 (20 s before); passed 20 s before the poll: horizon 0
+        - { cta_event_id: c6, service_date: 2026-12-09, hour_of_day: 23, is_paired: true, so_eta: "2026-12-10 05:30:30+00:00", passage_id: t6, horizon_bucket: "0-2", cta_error_s: 80, so_error_s: 50 }
+        - { cta_event_id: c7, service_date: 2026-12-10, hour_of_day: 0, is_paired: false, so_eta: null, passage_id: t7b, horizon_bucket: "10-15", cta_error_s: -60, so_error_s: null }
+        - { cta_event_id: c8, service_date: 2026-12-10, hour_of_day: 1, is_paired: false, so_eta: null, passage_id: t8, horizon_bucket: null, cta_error_s: -61, so_error_s: null }
+
+  - name: bias_is_learned_only_from_the_days_before
+    model: int_station_bias
+    overrides:
+      vars: { bias_days: 7 }
+    given:
+      - input: ref('fct_prediction_pairs')
+        rows:
+          - { service_date: 2026-12-02, station_id: A, cta_error_s: 777, so_error_s: 7, is_paired: true, has_truth: true, horizon_bucket: "0-2" }
+          - { service_date: 2026-12-09, station_id: A, cta_error_s: 30, so_error_s: 10, is_paired: true, has_truth: true, horizon_bucket: "0-2" }
+          - { service_date: 2026-12-09, station_id: A, cta_error_s: 500, so_error_s: null, is_paired: false, has_truth: true, horizon_bucket: "0-2" }
+          - { service_date: 2026-12-10, station_id: A, cta_error_s: 999, so_error_s: 999, is_paired: true, has_truth: true, horizon_bucket: "0-2" }
+    expect:
+      rows:
+        # 12-09 learns from 12-02 (7 days back).
+        - { service_date: 2026-12-09, station_id: A, cta_bias_s: 777, so_bias_s: 7, bias_pairs: 1 }
+        # 12-10 learns from 12-09 only: not 12-10 itself (look-ahead), not 12-02 (8 days back), not the unpaired row.
+        - { service_date: 2026-12-10, station_id: A, cta_bias_s: 30, so_bias_s: 10, bias_pairs: 1 }
+
+  - name: scoreboard_subtracts_bias_and_counts_wins_and_ties
+    model: fct_scoreboard_daily
+    overrides:
+      vars: { tie_seconds: 5, min_cell_pairs: 200 }
+    given:
+      - input: ref('fct_prediction_pairs')
+        rows:
+          # bias at A: CTA +60 s, ours 0. Corrected: (10 vs 21) CTA wins, (3 vs 3) tie, (-110 vs 0) we win.
+          - { service_date: 2026-12-10, route: Red, station_id: A, hour_of_day: 12, horizon_bucket: "2-5", model_version: v1, is_paired: true, has_truth: true, cta_error_s: 70, so_error_s: 21 }
+          - { service_date: 2026-12-10, route: Red, station_id: A, hour_of_day: 12, horizon_bucket: "2-5", model_version: v1, is_paired: true, has_truth: true, cta_error_s: 63, so_error_s: 3 }
+          - { service_date: 2026-12-10, route: Red, station_id: A, hour_of_day: 12, horizon_bucket: "2-5", model_version: v1, is_paired: true, has_truth: true, cta_error_s: -50, so_error_s: 0 }
+          # unpaired: not on the scoreboard
+          - { service_date: 2026-12-10, route: Red, station_id: A, hour_of_day: 12, horizon_bucket: "2-5", model_version: null, is_paired: false, has_truth: true, cta_error_s: 5, so_error_s: null }
+          # station B: its bias comes from too few earlier pairs, so it is not applied
+          - { service_date: 2026-12-10, route: Red, station_id: B, hour_of_day: 12, horizon_bucket: "2-5", model_version: v1, is_paired: true, has_truth: true, cta_error_s: 70, so_error_s: 21 }
+      - input: ref('int_station_bias')
+        rows:
+          - { service_date: 2026-12-10, station_id: A, cta_bias_s: 60, so_bias_s: 0, bias_pairs: 60 }
+          - { service_date: 2026-12-10, station_id: B, cta_bias_s: 60, so_bias_s: 0, bias_pairs: 3 }
+    expect:
+      rows:
+        - { route: Red, station_id: A, pairs: 3, enough_pairs: false, bias_corrected_pairs: 3, so_wins: 1, cta_wins: 1, ties: 1, cta_mae_s: 41, so_mae_s: 8, cta_mae_raw_s: 61, so_mae_raw_s: 8, cta_within_1min: 1, so_within_1min: 3 }
+        # raw errors (70 vs 21): we win
+        - { route: Red, station_id: B, pairs: 1, enough_pairs: false, bias_corrected_pairs: 0, so_wins: 1, cta_wins: 0, ties: 0, cta_mae_s: 70, so_mae_s: 21, cta_mae_raw_s: 70, so_mae_raw_s: 21, cta_within_1min: 0, so_within_1min: 1 }
+
+  - name: our_repeats_keep_the_newest_write
+    model: stg_model_predictions
+    overrides:
+      vars: { data_source: live }
+    given:
+      - input: source('raw', 'model_predictions')
+        rows:
+          # the same poll processed twice (a restart), the second time after a new model was loaded
+          - { event_id: e1, source: live, route: Red, run_number: "812", stop_id: "30001", made_at: "2026-12-10 18:00:00+00:00", eta: "2026-12-10 18:05:00+00:00", model_version: old, written_at: "2026-12-10 18:00:10+00:00" }
+          - { event_id: e1, source: live, route: Red, run_number: "812", stop_id: "30001", made_at: "2026-12-10 18:00:00+00:00", eta: "2026-12-10 18:04:00+00:00", model_version: new, written_at: "2026-12-10 18:30:00+00:00" }
+          - { event_id: e2, source: replay, route: Red, run_number: "812", stop_id: "30001", made_at: "2026-12-10 18:00:00+00:00", eta: "2026-12-10 18:04:00+00:00", model_version: x, written_at: "2026-12-10 18:30:00+00:00" }
+    expect:
+      rows:
+        - { event_id: e1, model_version: new, eta: "2026-12-10 18:04:00+00:00" }

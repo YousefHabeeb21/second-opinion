@@ -42,3 +42,27 @@
 {% macro build_timestamp() -%}
     cast(current_timestamp as timestamp(6) with time zone)
 {%- endmacro %}
+
+{#
+  Scoring rebuilds the last `score_days` Chicago service days (today included) on every build, so the
+  nightly run finishes yesterday and keeps today current. If builds stopped for a while, it reaches back to
+  the last day already scored, so no day is skipped. --vars '{score_from: "2026-12-01"}' rebuilds from an
+  earlier day (a backfill).
+#}
+{% macro score_from() -%}
+    {%- set tz = modules.pytz.timezone(var('cta_timezone')) -%}
+    {%- set today = modules.datetime.datetime.now(tz).date() -%}
+    {%- set default = (today - modules.datetime.timedelta(days=var('score_days') - 1)).isoformat() -%}
+    {%- if execute and var('score_from', none) is none -%}
+        {%- set existing = adapter.get_relation(this.database, this.schema, this.identifier) -%}
+        {%- if existing is not none -%}
+            {%- set last = run_query('select cast(max(service_date) as varchar) from ' ~ existing).columns[0].values()[0] -%}
+            {%- if last and last < default -%}{%- set default = last -%}{%- endif -%}
+        {%- endif -%}
+    {%- endif -%}
+    {%- set chosen = var('score_from', default) | string -%}
+    {%- if not modules.re.match('^\d{4}-\d{2}-\d{2}$', chosen) -%}
+        {{ exceptions.raise_compiler_error("score_from must look like 2026-12-01, got '" ~ chosen ~ "'") }}
+    {%- endif -%}
+    {{- chosen -}}
+{%- endmacro %}
