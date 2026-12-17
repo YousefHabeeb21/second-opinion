@@ -1,6 +1,6 @@
 -- One row per platform (GTFS stop) of an L station the current timetable serves, with its station.
 -- The live feed names a train's destination by platform (destination_stop_id, e.g. 30173 = Howard's
--- platform); the processor maps it to the station to pick which route the train follows (PLAN.md C5).
+-- platform); the processor maps it to the station to pick which route the train follows (docs/design.md C5).
 select
     platforms.stop_id,
     platforms.parent_station as station_id

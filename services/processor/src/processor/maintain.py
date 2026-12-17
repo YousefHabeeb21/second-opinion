@@ -1,4 +1,4 @@
-"""Iceberg maintenance (iceberg_maintenance DAG, PLAN.md C6.6): keep every lake table quick to read and small.
+"""Iceberg maintenance (iceberg_maintenance DAG, docs/design.md C6.6): keep every lake table quick to read and small.
 
 The processor appends to each raw table about once a minute, so a day leaves ~1,400 small files and as many
 snapshots (versions). Each morning, for every table in the raw, ref, staging, marts and model schemas:

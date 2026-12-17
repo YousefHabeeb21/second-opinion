@@ -1,4 +1,4 @@
-"""Publish the dashboard's history files, stats/scoreboard.json and stats/stations.json (PLAN.md C7).
+"""Publish the dashboard's history files, stats/scoreboard.json and stats/stations.json (docs/design.md C7).
 
 dbt computes every number (models/stats/: the stats_* tables, from the scored pairs). This only reads those
 small tables and writes them as JSON in the shape the dashboard wants. The publish DAG runs it after

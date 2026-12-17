@@ -1,5 +1,5 @@
 -- One row per L line (GTFS route), using CTA's route codes (Red, Blue, Brn, G, Org, P, Pink, Y),
--- which are the codes the live feed sends (PLAN.md C6.5).
+-- which are the codes the live feed sends (docs/design.md C6.5).
 with patterns as (
     select
         route,

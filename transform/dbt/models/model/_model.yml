@@ -1,6 +1,6 @@
 version: 2
 
-# Model v1 (PLAN.md C5). Rebuilt by every `dbt build`; a new model_version per build day.
+# Model v1 (docs/design.md C5). Rebuilt by every `dbt build`; a new model_version per build day.
 models:
   - name: int_segment_traversals
     description: Every real trip between two neighbouring stations, from consecutive passages of one run.

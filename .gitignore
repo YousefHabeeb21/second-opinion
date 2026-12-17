@@ -1,4 +1,4 @@
-# Secrets and per-machine config (PLAN.md B3): every env file except the two committed ones
+# Secrets and per-machine config (docs/design.md B3): every env file except the two committed ones
 .env*
 !.env.example
 !.env.dev
@@ -6,7 +6,7 @@
 # Terraform inputs with personal values (e.g. budget_email): name them *.secret.tfvars
 *.secret.tfvars
 
-# Recordings: real CTA responses never leave this machine (PLAN.md C12); synthetic ones are regenerated
+# Recordings: real CTA responses never leave this machine (docs/design.md C12); synthetic ones are regenerated
 fixtures/recordings/*
 !fixtures/recordings/.gitkeep
 data/
@@ -37,3 +37,4 @@ bin/
 /PLAN.md
 /.claude/
 /docs/walkthroughs/
+fixtures/recordings-day2/

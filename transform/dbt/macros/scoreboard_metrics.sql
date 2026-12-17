@@ -1,5 +1,5 @@
 {#
-  The scoreboard's numbers for a group of int_scored_pairs rows (PLAN.md C4), the same in every table that
+  The scoreboard's numbers for a group of int_scored_pairs rows (docs/design.md C4), the same in every table that
   shows them (fct_scoreboard_daily, stats_*). Bias-corrected for the head-to-head and MAE (the headline), raw
   beside it, and the +/- 1 minute share raw (as a rider sees it). Counts and sums are kept next to the rates.
   Honesty rule: enough_pairs is false under min_cell_pairs; such a cell is shown as "not enough data".

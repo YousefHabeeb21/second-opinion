@@ -1,4 +1,4 @@
-"""Airflow's settings (PLAN.md B3, C8): validated at startup, with a one-line banner (CLAUDE.md config rules).
+"""Airflow's settings (docs/design.md B3, C8): validated at startup, with a one-line banner (docs/design.md B3).
 
 The DAGs only pass these on to the jobs they run (dbt, processor.gtfs, ...), which validate their own
 settings too. Run `python -m include.settings` to check them. Plain pydantic (a direct Airflow dependency)
@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 # CTA runs on Chicago time; service days and schedules follow it (same value as processor.modelfile.CTA_TZ).
 CTA_TZ = "America/Chicago"
 
-# dbt's target must use the same engine as everything else that reads the lake (PLAN.md B3).
+# dbt's target must use the same engine as everything else that reads the lake (docs/design.md B3).
 ENGINE_FOR_TARGET = {"dev": "trino", "prod": "athena"}
 
 

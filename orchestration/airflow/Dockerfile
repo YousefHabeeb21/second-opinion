@@ -1,4 +1,4 @@
-# Airflow (PLAN.md C6.6): runs the nightly jobs. One container, `airflow standalone` (scheduler, DAG
+# Airflow (docs/design.md C6.6): runs the nightly jobs. One container, `airflow standalone` (scheduler, DAG
 # processor, API server + UI, triggerer) with the LocalExecutor and a SQLite metadata database: enough for 4
 # DAGs that run one after another, and the smallest footprint next to the real-data run.
 #

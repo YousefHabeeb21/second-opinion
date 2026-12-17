@@ -1,4 +1,4 @@
--- Every detected station passage, once each, from the current DATA_SOURCE only (live on the real-data machine): the "truth" (PLAN.md C4).
+-- Every detected station passage, once each, from the current DATA_SOURCE only (live on the real-data machine): the "truth" (docs/design.md C4).
 -- passed_at is the midpoint of the two CTA readings either side of the passage, +/- uncertainty_s.
 with source as (
     select * from {{ source('raw', 'station_passages') }}

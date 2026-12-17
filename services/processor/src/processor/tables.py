@@ -1,4 +1,4 @@
-"""The raw Iceberg tables this processor owns (PLAN.md C6.4): schema and partitioning, defined once.
+"""The raw Iceberg tables this processor owns (docs/design.md C6.4): schema and partitioning, defined once.
 
 Table names are part of the data contract and are the same in every environment, so they live here
 next to their columns. The namespace (Glue database) comes from ICEBERG_NAMESPACE.
@@ -114,7 +114,7 @@ STATION_PASSAGES = TableDef(
     _spec(8, 3, "passed_day"),
 )
 
-# Second Opinion's own predictions (P4, PLAN.md C5, C7). made_at = the poll that brought the reading,
+# Second Opinion's own predictions (P4, docs/design.md C5, C7). made_at = the poll that brought the reading,
 # so scoring can pair it with CTA's prediction from the same moment (C4).
 MODEL_PREDICTIONS = TableDef(
     "model_predictions",

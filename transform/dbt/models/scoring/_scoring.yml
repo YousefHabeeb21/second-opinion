@@ -1,6 +1,6 @@
 version: 2
 
-# The head-to-head (PLAN.md C4). Rebuilt on every `dbt build`: pairs for the last score_days service days,
+# The head-to-head (docs/design.md C4). Rebuilt on every `dbt build`: pairs for the last score_days service days,
 # the rest in full. Settings are dbt vars in dbt_project.yml.
 models:
   - name: int_prediction_truth

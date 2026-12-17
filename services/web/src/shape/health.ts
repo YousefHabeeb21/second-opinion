@@ -49,7 +49,7 @@ export function healthChecks(h: HealthFile, nowMs: number, refreshSeconds: numbe
   const used = h.calls_today !== null && h.budget ? h.calls_today / h.budget : null;
   checks.push({
     name: "CTA calls today",
-    // bad at the guard's own line (PLAN C3: ingest refuses to plan above 90% of CTA's limit)
+    // bad at the guard's own line (docs/design.md C3: ingest refuses to plan above 90% of CTA's limit)
     level: used === null ? "warn" : used < 0.8 ? "ok" : used < 0.9 ? "warn" : "bad",
     value: `${count(h.calls_today)} of ${count(h.budget)} (${percent(used, 0)})`,
     detail: "The budget guard stops polling before CTA's daily limit.",

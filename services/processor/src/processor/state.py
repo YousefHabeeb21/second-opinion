@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from mypy_boto3_dynamodb import DynamoDBClient
 
 # (source, route, run_number). Source is part of the key so a replay run during the live run
-# never touches live trains' state (PLAN.md C7 `source`).
+# never touches live trains' state (docs/design.md C7 `source`).
 TrainKey = tuple[str, str, str]
 
 # How long DynamoDB keeps a train's row after its last save. Matches Kinesis retention (24 h), so

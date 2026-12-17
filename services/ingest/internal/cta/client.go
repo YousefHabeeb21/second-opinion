@@ -18,7 +18,7 @@ type Client struct {
 	http    *http.Client
 }
 
-// NewClient makes a Client. timeout caps each whole request (PLAN.md C6.1: 10 s).
+// NewClient makes a Client. timeout caps each whole request (docs/design.md C6.1: 10 s).
 func NewClient(baseURL, key string, timeout time.Duration) *Client {
 	return &Client{baseURL: strings.TrimRight(baseURL, "/"), key: key, http: &http.Client{Timeout: timeout}}
 }

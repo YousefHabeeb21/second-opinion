@@ -1,4 +1,4 @@
-// A ~30-line hash router (PLAN.md C6.3). URLs look like #/station/40380, so the page works from any static host
+// A ~30-line hash router (docs/design.md C6.3). URLs look like #/station/40380, so the page works from any static host
 // (S3, CloudFront, or the Vite dev server) with no server-side routing.
 
 export type Route =

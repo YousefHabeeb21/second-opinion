@@ -1,4 +1,4 @@
-"""The service day a run builds (PLAN.md C6.6 "All DAGs take a service date"), and what it means for dbt."""
+"""The service day a run builds (docs/design.md C6.6 "All DAGs take a service date"), and what it means for dbt."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def test_a_manual_run_can_name_a_past_day() -> None:
 
 
 def test_the_future_is_refused() -> None:
-    # That model would learn from today's data (look-ahead, PLAN.md C5).
+    # That model would learn from today's data (look-ahead, docs/design.md C5).
     with pytest.raises(ValueError, match="after today"):
         service_date({"service_date": "2026-12-12"}, NIGHT)
 

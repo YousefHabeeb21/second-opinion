@@ -1,4 +1,4 @@
--- The published scoreboard (stats/scoreboard.json, PLAN.md C7), for the current DATA_SOURCE: each scope
+-- The published scoreboard (stats/scoreboard.json, docs/design.md C7), for the current DATA_SOURCE: each scope
 -- (overall, line, station, horizon, line x horizon, model version, hour of day in Chicago) over the last 7 complete days and all time. Computed
 -- from the pairs themselves (int_scored_pairs), so medians and p90s are real, never averages of averages.
 -- A cell under min_cell_pairs has enough_pairs = false: the dashboard shows "not enough data".

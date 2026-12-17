@@ -16,7 +16,7 @@ import (
 // ValidRoutes are the CTA "L" route codes (Train Tracker API docs).
 var ValidRoutes = []string{"Red", "Blue", "Brn", "G", "Org", "P", "Pink", "Y"}
 
-// Config is everything the ingest service needs. Fields map 1:1 to env vars (PLAN.md C8).
+// Config is everything the ingest service needs. Fields map 1:1 to env vars (docs/design.md C8).
 type Config struct {
 	AppEnv         string        // APP_ENV: dev | hybrid | prod
 	AWSRegion      string        // AWS_REGION

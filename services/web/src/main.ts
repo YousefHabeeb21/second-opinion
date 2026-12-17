@@ -53,7 +53,7 @@ async function start(): Promise<void> {
     app,
     h("header", {}, h("a", { class: "brand", href: href({ name: "live" }) }, "Second Opinion", h("span", { class: "tag" }, "vs CTA Train Tracker")), h("nav", {}, ...links, dot)),
     main,
-    // Required by CTA's developer terms (PLAN.md C12, III.1): credit the data, claim no affiliation.
+    // Required by CTA's developer terms (docs/design.md C12, III.1): credit the data, claim no affiliation.
     h("footer", {}, "Data provided by CTA · not affiliated with CTA · map © OpenMapTiles, data from OpenStreetMap"),
   );
 

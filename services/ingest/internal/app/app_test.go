@@ -54,7 +54,7 @@ func batches(n int) chan source.Batch {
 
 var quiet = slog.New(slog.NewTextHandler(io.Discard, nil))
 
-// The gap noted in the P1 walkthrough: shutdown must not hang on a stuck Kinesis.
+// A known gap, now covered: shutdown must not hang on a stuck Kinesis.
 func TestShutdownDrainIsCapped(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel() // already shutting down

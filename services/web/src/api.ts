@@ -1,5 +1,5 @@
 // Reading the JSON files. The page only ever asks for /data/...; Vite (dev) or CloudFront (prod) maps that
-// to the serving bucket, so no address is baked into the code (PLAN.md C6.3).
+// to the serving bucket, so no address is baked into the code (docs/design.md C6.3).
 import type { BoardsFile, HealthFile, ScoreboardFile, StationsFile, TrainsFile } from "./types";
 
 export class DataError extends Error {

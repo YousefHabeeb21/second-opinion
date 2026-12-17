@@ -118,7 +118,7 @@ hybrid file that still points at Floci).
 Hybrid has never been applied to a real account. Everything up to `terraform validate` and `make config-check` in
 dev is tested in CI. The first real run (steps 4–8) is where any surprises will show up. Most likely:
 - **Athena writing our tables.** Before the full run, prove dbt can build on Athena:
-  `make dbt ENV=hybrid ARGS="build --select +model_segment_times"` (PLAN C12: Iceberg timestamp types on Athena).
+  `make dbt ENV=hybrid ARGS="build --select +model_segment_times"` (docs/design.md C12: Iceberg timestamp types on Athena).
 - **The SSO login inside the containers.** On a Mac (Docker Desktop) the containers can read and refresh
   `~/.aws`. On Linux/WSL2 they run as other users and may be refused; then run them with your user id
   (`docker compose run --user "$(id -u)"`) or `chmod` the SSO cache.

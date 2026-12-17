@@ -1,4 +1,4 @@
-"""nightly_build (PLAN.md C6.6): rebuild tonight's model and the scores with dbt, every morning.
+"""nightly_build (docs/design.md C6.6): rebuild tonight's model and the scores with dbt, every morning.
 
 Starts when gtfs_static_refresh has finished (the GTFS_REFRESHED Asset), whether the timetable loaded, was
 unchanged or failed: an old timetable still makes a good model, so a CTA download problem never blocks it.

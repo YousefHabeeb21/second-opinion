@@ -1,5 +1,5 @@
 -- CTA's schedule-only countdowns (isSch: the clock icon, no live train behind it), scored separately
--- (PLAN.md C4). A "ghost" is one no real train matched: no passage of that run on that platform from the
+-- (docs/design.md C4). A "ghost" is one no real train matched: no passage of that run on that platform from the
 -- poll until truth_window_minutes after the time CTA gave (matched per platform: a Loop train's two visits
 -- are different platforms, C5). Incremental by service day and source, like fct_prediction_pairs.
 {{ config(

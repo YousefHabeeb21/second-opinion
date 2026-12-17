@@ -1,4 +1,4 @@
-# Runs on every push. Jobs for Go, Python, web and dbt are added in their phases (PLAN.md C10).
+# Runs on every push. Jobs for Go, Python, web and dbt are added in their phases (docs/design.md C10).
 name: ci
 on:
   push:
@@ -73,7 +73,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: make test-web ENV=dev
 
-  # P3: the dbt project must parse for both engines (PLAN.md C10): dev = Trino, prod = Athena.
+  # P3: the dbt project must parse for both engines (docs/design.md C10): dev = Trino, prod = Athena.
   # Parsing compiles every model and test without connecting to a database.
   dbt:
     runs-on: ubuntu-latest
@@ -100,7 +100,7 @@ jobs:
           ATHENA_WORKGROUP: ci-parse-only
           ATHENA_RESULTS_S3: s3://ci-parse-only/
 
-  # P7: every setting is present and consistent (PLAN.md B3), and the config tool itself is tested.
+  # P7: every setting is present and consistent (docs/design.md B3), and the config tool itself is tested.
   config:
     runs-on: ubuntu-latest
     steps:

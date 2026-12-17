@@ -1,4 +1,4 @@
--- Second Opinion's own ETAs, once each, from the current DATA_SOURCE only (PLAN.md C5, C7).
+-- Second Opinion's own ETAs, once each, from the current DATA_SOURCE only (docs/design.md C5, C7).
 -- A repeat has the same event_id (the same poll processed twice, e.g. a processor restart re-reading
 -- Kinesis). If the model changed in between, the copies differ: keep the newest write, which used the
 -- model that was live when the processor caught up.

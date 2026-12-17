@@ -1,4 +1,4 @@
-"""Entry point: the long-running loop (PLAN.md C6.2).
+"""Entry point: the long-running loop (docs/design.md C6.2).
 
 read Kinesis (every 1 s) -> core.process_batch -> buffer rows
 every ICEBERG_COMMIT_SECONDS, flush in this order:
@@ -36,12 +36,12 @@ from processor.status import StatusStore
 from processor.tables import CTA_PREDICTIONS, MODEL_PREDICTIONS, STATION_PASSAGES, TRAIN_POSITIONS
 
 log = logging.getLogger("processor")
-POLL_SECONDS = 1.0  # idle wait between reads (PLAN.md C6.2)
+POLL_SECONDS = 1.0  # idle wait between reads (docs/design.md C6.2)
 BUSY_SECONDS = 0.25  # wait between reads while catching up: Kinesis allows 5 reads/s per shard
 
 
 class JsonFormatter(logging.Formatter):
-    """One JSON object per line, like the Go service (PLAN.md C6.8)."""
+    """One JSON object per line, like the Go service (docs/design.md C6.8)."""
 
     def format(self, r: logging.LogRecord) -> str:
         doc: dict[str, Any] = {"time": datetime.now(UTC).isoformat(), "level": r.levelname, "msg": r.getMessage()}

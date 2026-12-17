@@ -1,4 +1,4 @@
--- One row describing the stats_* tables this build made (PLAN.md C7): which service day they cover, which
+-- One row describing the stats_* tables this build made (docs/design.md C7): which service day they cover, which
 -- DATA_SOURCE, which code and model, and the thresholds behind them. processor.publish_stats refuses to
 -- publish when it doesn't match (wrong source, a -dirty build, not the model Airflow just tested, tables from
 -- different builds), and copies it into the JSON so every public number says where it came from.

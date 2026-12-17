@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Second Opinion's config tool (PLAN.md B3). Standard library only, so it runs anywhere Python 3.11+ does.
+"""Second Opinion's config tool (docs/design.md B3). Standard library only, so it runs anywhere Python 3.11+ does.
 
 Two jobs:
 
@@ -100,7 +100,7 @@ def check(env: str, values: dict[str, str], example: dict[str, str], committed: 
         errors.append(f"missing (add to .env.{env}): {', '.join(missing)}")
     unknown = sorted(set(v) - set(example))
     if unknown:
-        errors.append(f"not in .env.example (add it there first, PLAN.md B3): {', '.join(unknown)}")
+        errors.append(f"not in .env.example (add it there first, docs/design.md B3): {', '.join(unknown)}")
 
     for name, files in committed.items():
         for key in SECRETS:
@@ -133,7 +133,7 @@ def check(env: str, values: dict[str, str], example: dict[str, str], committed: 
     if not re.fullmatch(r"[A-Za-z]+(,[A-Za-z]+)*", v.get("CTA_ROUTES", "")):
         errors.append("CTA_ROUTES must be a comma-separated list like Red,Blue,Brn")
 
-    # The two code switches must agree with each other and with dbt (PLAN.md B3).
+    # The two code switches must agree with each other and with dbt (docs/design.md B3).
     engine, catalog, target = v.get("QUERY_ENGINE"), v.get("CATALOG_TYPE"), v.get("DBT_TARGET")
     if (engine, target) not in {("trino", "dev"), ("athena", "prod")}:
         errors.append(f"QUERY_ENGINE={engine} needs DBT_TARGET={'dev' if engine == 'trino' else 'prod'} (got {target})")

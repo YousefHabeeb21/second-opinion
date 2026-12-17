@@ -1,5 +1,5 @@
 // Scoreboard: stats/scoreboard.json -> what the scoreboard screen shows. No maths that belongs in SQL
-// happens here (CLAUDE.md): rates, medians and the honesty rule all come from dbt. This only picks and orders.
+// happens here (docs/design.md B1): rates, medians and the honesty rule all come from dbt. This only picks and orders.
 import type { Cell, Line, Period, ScoreboardFile } from "../types";
 
 export type Verdict = "so" | "cta" | "even" | "thin" | "empty";

@@ -1,6 +1,6 @@
 # infra/local
 
-Config for the local stand-ins that only exist in dev (PLAN.md B2):
+Config for the local stand-ins that only exist in dev (docs/design.md B2):
 
 | Folder | Stands in for | Notes |
 |---|---|---|

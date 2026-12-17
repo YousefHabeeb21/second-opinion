@@ -1,4 +1,4 @@
--- The truth both predictors are scored against (PLAN.md C4): every detected passage, with the platform it
+-- The truth both predictors are scored against (docs/design.md C4): every detected passage, with the platform it
 -- happened on. CTA predicts each visit of a station separately by platform (a Loop round trip passes some
 -- stations twice, on different platforms: C5 "Two visits"), so the truth must name the platform too.
 -- The platform is the one the train reported heading to in its last reading before it passed

@@ -1,4 +1,4 @@
-"""The event contracts from PLAN.md C7, as validated models.
+"""The event contracts from docs/design.md C7, as validated models.
 
 Ingest (Go) writes these to Kinesis. Anything that doesn't match goes to quarantine with the reason,
 instead of crashing the processor or slipping bad data into the lake.

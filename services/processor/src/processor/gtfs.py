@@ -1,4 +1,4 @@
-"""GTFS loader: CTA's published timetable -> Iceberg ref.gtfs_* tables (PLAN.md C3, C6.4, C11 P3).
+"""GTFS loader: CTA's published timetable -> Iceberg ref.gtfs_* tables (docs/design.md C3, C6.4, C11 P3).
 
 GTFS ("General Transit Feed Specification") is the standard zip of CSV files every transit agency
 publishes: routes, stops, trips, and the scheduled time of every trip at every stop. We keep only the
@@ -64,7 +64,7 @@ from processor.tables import TableDef
 RAIL_ROUTE_TYPE = "1"  # GTFS route_type 1 = subway/metro: CTA's L lines
 DOWNLOAD_TIMEOUT_S = 120
 # calendar_dates.txt (holiday exceptions) isn't loaded: the model sorts days into weekday/Sat/Sun from the
-# real date itself (PLAN.md C5), and station order doesn't change on holidays.
+# real date itself (docs/design.md C5), and station order doesn't change on holidays.
 REQUIRED_FILES = ("routes.txt", "trips.txt", "stops.txt", "stop_times.txt", "calendar.txt")
 
 S, B, D, I_, DT, T = StringType(), BooleanType(), DoubleType(), IntegerType(), DateType(), TimestamptzType()

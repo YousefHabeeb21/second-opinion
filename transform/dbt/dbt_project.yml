@@ -1,5 +1,5 @@
 # Second Opinion's SQL: staging (clean views over raw + GTFS), dims (stations, lines, station order), and from P3 step 4 the model.
-# PLAN.md C6.5. Run it with `make dbt ARGS="build"`.
+# docs/design.md C6.5. Run it with `make dbt ARGS="build"`.
 name: second_opinion
 version: "1.0.0"
 config-version: 2
@@ -10,7 +10,7 @@ macro-paths: ["macros"]
 test-paths: ["tests"]
 
 # Which events count (live or replay) comes from the DATA_SOURCE setting: see macros/data_source.sql.
-# Schema names come from the env file too (PLAN.md B3), because the model publisher (Python) reads them.
+# Schema names come from the env file too (docs/design.md B3), because the model publisher (Python) reads them.
 
 models:
   second_opinion:
@@ -35,12 +35,12 @@ models:
       +table_type: iceberg
 
 vars:
-  # Model v1 settings (PLAN.md C5). Override one for a run with --vars '{min_segment_samples: 30}'.
+  # Model v1 settings (docs/design.md C5). Override one for a run with --vars '{min_segment_samples: 30}'.
   model_window_days: 28       # learn from this many days before the build date
   min_segment_samples: 20     # fewer traversals than this at a level -> fall back to the next, broader level
   max_segment_seconds: 1800   # longer than 30 min between two neighbouring stations is not travel
   cta_timezone: America/Chicago  # CTA's clock: day types and hours use it
-  # Scoring settings (PLAN.md C4). Changing one changes what the scoreboard means: note it in C4.
+  # Scoring settings (docs/design.md C4). Changing one changes what the scoreboard means: note it in C4.
   score_days: 2               # rebuild this many Chicago service days (today included) on every build
   truth_wait_minutes: 30      # a prediction is scored once this long has passed (its train has had time to arrive)
   pairing_window_seconds: 20  # ours must be made at or before CTA's poll, and no more than this earlier

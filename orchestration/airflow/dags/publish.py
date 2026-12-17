@@ -1,4 +1,4 @@
-"""publish (PLAN.md C6.6): write the model file the live processor loads, after tonight's nightly build passed.
+"""publish (docs/design.md C6.6): write the model file the live processor loads, after tonight's nightly build passed.
 
 Starts when nightly_build marks NIGHTLY_BUILT, which it does only for tonight's run and only after every dbt
 test passed. The event names the version that was tested, and exactly that one is published (`--version`):

@@ -1,8 +1,8 @@
-# Hybrid (PLAN.md B3/B5): the same data module as envs/local, built in a REAL AWS account. The programs still run
+# Hybrid (docs/design.md B3, docs/going-live.md): the same data module as envs/local, built in a REAL AWS account. The programs still run
 # in Docker on your laptop and reach these services over the internet with your SSO login.
 #
 # Never applied automatically. Run it only through `make aws-data-plan` and `make aws-data-apply`, which ask you
-# to type the account id first (CLAUDE.md Safety). `make aws-destroy` removes everything again.
+# to type the account id first (docs/design.md C6.7). `make aws-destroy` removes everything again.
 
 terraform {
   required_version = ">= 1.6"

@@ -1,4 +1,4 @@
-# Runtime dependencies (PLAN.md C1/C6.2). Pinned so every build is identical.
+# Runtime dependencies (docs/design.md C1/C6.2). Pinned so every build is identical.
 pyiceberg[pyarrow,pyiceberg-core]==0.12.0
 pyarrow==26.0.1
 boto3==1.44.21

@@ -1,6 +1,6 @@
 {#
   Which events count: "live" (the real-data run) or "replay" (synthetic practice data). It comes from the
-  same DATA_SOURCE setting that tells ingest where to read from, so it's defined once (PLAN.md B3):
+  same DATA_SOURCE setting that tells ingest where to read from, so it's defined once (docs/design.md B3):
   the real-data machine has DATA_SOURCE=live in .env.dev.local; a fresh clone, CI and demos run replay.
   A one-off override is still possible: --vars '{data_source: replay}'.
 #}

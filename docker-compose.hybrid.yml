@@ -1,4 +1,4 @@
-# Hybrid mode (PLAN.md B3): the same containers, talking to REAL AWS instead of Floci. The Makefile adds this file
+# Hybrid mode (docs/design.md B3): the same containers, talking to REAL AWS instead of Floci. The Makefile adds this file
 # when ENV=hybrid (`make ingest ENV=hybrid`, ...). Settings come from .env.hybrid (make env-hybrid writes it).
 #
 # Differences from dev, and nothing else:

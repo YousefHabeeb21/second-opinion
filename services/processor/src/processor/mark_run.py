@@ -1,4 +1,4 @@
-"""Record how a nightly job went, as its own row in DynamoDB pipeline_status (PLAN.md C6.6, C7).
+"""Record how a nightly job went, as its own row in DynamoDB pipeline_status (docs/design.md C6.6, C7).
 
 The processor reads the row into live/health.json (last_nightly_build), so the dashboard can say "the model
 and scores were last rebuilt at ...". Airflow's nightly_build DAG calls this as its last step, once for

@@ -7,7 +7,7 @@
 {%- endmacro %}
 
 {#
-  The day the model is built for (PLAN.md C5). It may use only traversals from BEFORE this day, so a
+  The day the model is built for (docs/design.md C5). It may use only traversals from BEFORE this day, so a
   prediction never learns from the day it is predicting. Defaults to today in Chicago; set
   --vars '{model_date: "2026-12-01"}' to rebuild a past day's model from the same window
   (with the current timetable).

@@ -49,7 +49,7 @@ type Publisher struct {
 	Sleep       func(context.Context, time.Duration) error // swapped out in tests
 }
 
-// New returns a Publisher with the PLAN.md C6.1 retry policy.
+// New returns a Publisher with the docs/design.md C6.1 retry policy.
 func New(api PutRecordsAPI, stream string, dlq DeadLetter, log *slog.Logger) *Publisher {
 	return &Publisher{
 		API: api, Stream: stream, DLQ: dlq, Log: log,

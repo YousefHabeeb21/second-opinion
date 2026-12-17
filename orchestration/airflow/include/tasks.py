@@ -1,7 +1,7 @@
 """Shared pieces for the DAGs: retry settings, the service date, the Assets that chain them, and the commands.
 
 Each job is the same command the Makefile runs by hand, so a DAG adds ordering, retries and history, never
-different logic (PLAN.md C6.6). Commands use the image's virtualenvs ($SO_PYTHON, $SO_DBT).
+different logic (docs/design.md C6.6). Commands use the image's virtualenvs ($SO_PYTHON, $SO_DBT).
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ DEFAULT_ARGS = {
     "execution_timeout": timedelta(minutes=30),
 }
 
-# The chain, by data rather than by clock (PLAN.md C6.6): each DAG starts when the one before it has finished.
+# The chain, by data rather than by clock (docs/design.md C6.6): each DAG starts when the one before it has finished.
 GTFS_REFRESHED = Asset("so://ref/gtfs")  # the timetable check ran (loaded, unchanged, or failed: build anyway)
 # dbt built TONIGHT's model and scores and every test passed. Its event carries {"model_version": ...}: the one
 # version publish may publish (dbt writes the model table before its tests run, so a version that failed them is
@@ -55,7 +55,7 @@ def service_date(params: dict[str, Any] | None, run_after: datetime) -> date:
     """The Chicago service day a run is for: the service_date param if given, else the day the run happened.
 
     Uses run_after (when the run was due), not the logical date: in Airflow 3 a manual or Asset-triggered run
-    may have no logical date. Never in the future (that model would learn from today, PLAN.md C5)."""
+    may have no logical date. Never in the future (that model would learn from today, docs/design.md C5)."""
     today = pendulum.instance(run_after).in_timezone(CTA_TZ).date()
     chosen = (params or {}).get("service_date") or ""
     if not chosen:

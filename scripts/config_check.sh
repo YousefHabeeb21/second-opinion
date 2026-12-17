@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The connection half of `make config-check` (PLAN.md B3). Runs in the aws-cli container with the env file's
+# The connection half of `make config-check` (docs/design.md B3). Runs in the aws-cli container with the env file's
 # settings, so every call goes wherever AWS_ENDPOINT_URL says: Floci in dev, real AWS in hybrid.
 # Read-only: it only asks "does this exist / can I reach it", and checks the serving bucket's privacy rule.
 set -uo pipefail
@@ -18,7 +18,7 @@ try "S3 serving bucket ${SERVING_BUCKET}" aws s3api head-bucket --bucket "$SERVI
 try "DynamoDB ${LIVE_TABLE_NAME}" aws dynamodb describe-table --table-name "$LIVE_TABLE_NAME"
 try "DynamoDB ${STATUS_TABLE_NAME}" aws dynamodb describe-table --table-name "$STATUS_TABLE_NAME"
 
-# The two allowed switches (CLAUDE.md): which catalog and which SQL engine to check.
+# The two allowed switches (docs/design.md C2): which catalog and which SQL engine to check.
 case "$CATALOG_TYPE" in
   rest) try "Iceberg REST catalog ${CATALOG_URI}" curl -sf "${CATALOG_URI}/v1/config" ;;
   glue) for ns in "$ICEBERG_NAMESPACE" "$REF_NAMESPACE" "$STAGING_NAMESPACE" "$MARTS_NAMESPACE" "$MODEL_NAMESPACE"; do
@@ -30,7 +30,7 @@ case "$QUERY_ENGINE" in
   athena) try "Athena workgroup ${ATHENA_WORKGROUP}" aws athena get-work-group --work-group "$ATHENA_WORKGROUP" ;;
 esac
 
-# Privacy rule (CLAUDE.md Safety): anyone may read live/ and stats/, nobody may read anything else.
+# Privacy rule (docs/design.md C6.7): anyone may read live/ and stats/, nobody may read anything else.
 # Checked on the bucket policy itself: an anonymous request for a file that doesn't exist yet also gets 403
 # (S3 and Floci both), so a probe alone can't tell "private" from "not written yet".
 # The policy is saved for `gen_env.py policy` (the next step of make config-check), which judges it.

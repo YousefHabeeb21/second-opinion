@@ -1,5 +1,5 @@
 -- Every CTA countdown, once each, from the current DATA_SOURCE only (live on the real-data machine) (same dedupe as stg_train_positions:
--- keep the earliest poll, so pairing (PLAN.md C4) judges CTA at the moment it first said this).
+-- keep the earliest poll, so pairing (docs/design.md C4) judges CTA at the moment it first said this).
 -- This is the predictor we score against: "CTA said train <run> reaches <station> at <arrival_at>,
 -- and it said so at <predicted_at>".
 with source as (

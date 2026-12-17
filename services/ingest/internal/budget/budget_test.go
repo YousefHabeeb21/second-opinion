@@ -8,7 +8,7 @@ import (
 var chicago, _ = time.LoadLocation("America/Chicago")
 
 func TestPlannedDailyMatchesPlanTable(t *testing.T) {
-	// PLAN.md C3: positions every 15 s (5,760) + 20 stations in 5 calls every 60 s (7,200) = 12,960.
+	// docs/design.md C3: positions every 15 s (5,760) + 20 stations in 5 calls every 60 s (7,200) = 12,960.
 	if got := PlannedDaily(15*time.Second, 60*time.Second, 20); got != 12960 {
 		t.Errorf("got %d want 12960", got)
 	}

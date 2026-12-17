@@ -7,7 +7,7 @@ ENV_FILE := .env.$(ENV)
 COMPOSE_FILES := $(if $(filter hybrid,$(ENV)),-f docker-compose.yml -f docker-compose.hybrid.yml)
 COMPOSE := docker compose --progress quiet --env-file $(ENV_FILE) $(COMPOSE_FILES)
 TF_LOCAL := infra/terraform/envs/local
-# Commit of the code that builds and publishes models, for model_version (PLAN.md C5). "-dirty" if any of it has
+# Commit of the code that builds and publishes models, for model_version (docs/design.md C5). "-dirty" if any of it has
 # an uncommitted or untracked change (git describe --dirty misses untracked files, e.g. a brand-new model).
 # P7: covers everything baked into the Airflow image (the SQL, the DAGs and the processor code it runs), not just the SQL.
 BAKED_CODE := transform/dbt orchestration/airflow services/processor
@@ -18,7 +18,7 @@ GIT_SHA := $(shell git rev-parse --short=7 HEAD 2>/dev/null || echo nogit)$(if $
         test-go ingest-build synth replay ingest ingest-stop stream-stats redrive \
         test-py processor processor-stop lake-stats gtfs model-publish dbt dbt-build dbt-tmp-clean hooks \
         airflow airflow-stop test-airflow stats-publish maintain \
-        web web-stop test-web config-check test-config env-hybrid aws-guard aws-data-plan aws-data-apply aws-destroy
+        demo web web-stop test-web config-check test-config env-hybrid aws-guard aws-data-plan aws-data-apply aws-destroy
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-12s\033[0m %s\n",$$1,$$2}'
@@ -65,7 +65,7 @@ local-guard:
 	@test "$(ENV)" = "dev" || { echo "Terraform targets here are dev-only (ENV=$(ENV))."; exit 1; }
 	@grep -Eq '^AWS_ENDPOINT_URL=.+' $(ENV_FILE) || { echo "AWS_ENDPOINT_URL is empty in $(ENV_FILE): refusing, that would be real AWS."; exit 1; }
 
-# Safety (CLAUDE.md): this target only ever builds the Floci stand-ins. Real AWS goes through
+# Safety: this target only ever builds the Floci stand-ins. Real AWS goes through
 # envs/hybrid in P7, and only with the owner's explicit OK.
 tf-local: env-check local-guard ## Create the stream, buckets and DynamoDB tables in Floci
 	$(COMPOSE) run --rm -T terraform -chdir=$(TF_LOCAL) init -input=false -upgrade=false
@@ -152,7 +152,7 @@ gtfs: env-check ## Load CTA's GTFS rail timetable into ref.gtfs_* (skips a feed 
 	$(COMPOSE) build -q processor
 	$(COMPOSE) run --rm -T processor python -m processor.gtfs $(GTFS_ARGS)
 
-# P4: write the live model (model.segment_times + station order) as JSON for the processor (PLAN.md C5).
+# P4: write the live model (model.segment_times + station order) as JSON for the processor (docs/design.md C5).
 # --no-deps: never start or recreate the stack around it (the real-data run is live). P5's publish DAG runs the same.
 model-publish: env-check ## Publish today's model to s3://SERVING_BUCKET/model/ (PUBLISH_ARGS=--dry-run to only check)
 	$(COMPOSE) build -q processor
@@ -198,10 +198,14 @@ dbt-tmp-clean: env-check local-guard ## Drop *__dbt_tmp tables a failed dbt unit
 	  "SELECT table_schema || '.' || table_name FROM $(TRINO_CATALOG).information_schema.tables WHERE table_name LIKE '%\_\_dbt\_tmp' ESCAPE '\' AND table_schema NOT IN ('$(NS)', '$(REF_NS)', 'information_schema')" 2>/dev/null); do \
 	  echo "drop $$t"; $(COMPOSE) exec -T trino trino --execute "DROP TABLE $(TRINO_CATALOG).$$t" 2>&1 | grep -v -e jline -e 'dumb terminal'; done
 
-# The namespace comes from the env file, like everything else (PLAN.md B3).
+# The namespace comes from the env file, like everything else (docs/design.md B3).
 NS = $(shell sed -n 's/^ICEBERG_NAMESPACE=\([A-Za-z0-9_]*\).*/\1/p' $(ENV_FILE))
 TRINO_CATALOG = $(shell sed -n 's/^TRINO_CATALOG=\([A-Za-z0-9_]*\).*/\1/p' $(ENV_FILE))
 REF_NS = $(shell sed -n 's/^REF_NAMESPACE=\([A-Za-z0-9_]*\).*/\1/p' $(ENV_FILE))
+
+# ── P8: the whole thing in one command ──
+demo: env-check local-guard ## Start to finish on synthetic data: replay 2 days, build a model, score, open the dashboard
+	scripts/demo.sh
 
 # ── P6: TypeScript dashboard ─────────────────────────────────────────────
 web: env-check ## Run the dashboard in the background (http://localhost:3000)

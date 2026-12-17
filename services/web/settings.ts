@@ -1,4 +1,4 @@
-// The dashboard's settings (PLAN.md C8), read by vite.config.ts when the dev server or a build starts.
+// The dashboard's settings (docs/design.md C8), read by vite.config.ts when the dev server or a build starts.
 // Like every service, it refuses bad config at startup and prints one line saying what it will use.
 // Nothing here is a secret: the dashboard only reads public JSON files.
 
@@ -12,7 +12,7 @@ export interface WebSettings {
 
 /**
  * The only /data paths the dev server forwards: plain-named JSON files under live/ or stats/, the two public
- * prefixes of the serving bucket (CLAUDE.md Safety). No "..", no listing, no model/ files.
+ * prefixes of the serving bucket (docs/design.md C6.7). No "..", no listing, no model/ files.
  */
 export const PUBLIC_DATA_PATTERN = "^/data/(live|stats)/[A-Za-z0-9_-]+\\.json$";
 

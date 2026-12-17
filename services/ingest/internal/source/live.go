@@ -45,7 +45,7 @@ var ErrInvalidKey = errors.New("CTA rejected the API key (error 101)")
 // Run polls until ctx ends or CTA rejects the key.
 //
 // Positions and arrivals each get their own goroutine. Arrival-time accuracy depends on positions
-// arriving every 15 s (PLAN.md C4: ±7.5 s), so a slow arrivals poll (5 calls, 10 s timeout each)
+// arriving every 15 s (docs/design.md C4: ±7.5 s), so a slow arrivals poll (5 calls, 10 s timeout each)
 // must never delay a positions poll.
 func (l *Live) Run(ctx context.Context, out chan<- Batch) error {
 	ctx, cancel := context.WithCancel(ctx)

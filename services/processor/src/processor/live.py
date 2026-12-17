@@ -1,4 +1,4 @@
-"""What the dashboard shows right now (PLAN.md C6.2 step 5, C7 live JSON). Pure: no AWS calls.
+"""What the dashboard shows right now (docs/design.md C6.2 step 5, C7 live JSON). Pure: no AWS calls.
 
 LiveView keeps, in memory:
 - each train's latest reading (for the map)
@@ -25,7 +25,7 @@ SO_STALE = timedelta(minutes=1)
 # Keep a row this long past its ETA (a train running a little late is still "due"), unless it has passed.
 PAST_GRACE = timedelta(minutes=1)
 # A passage clears that train's rows at that station due up to this long after it (the visit just made),
-# not a second visit later in a round trip (PLAN.md C5 "Two visits").
+# not a second visit later in a round trip (docs/design.md C5 "Two visits").
 VISIT_WINDOW = timedelta(minutes=5)
 
 BoardKey = tuple[str, str, str, str]  # (station_id, stop_id, route, run_number)

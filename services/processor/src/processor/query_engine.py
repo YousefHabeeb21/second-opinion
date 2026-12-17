@@ -1,13 +1,13 @@
-"""QueryEngine: run SQL on the lake's query engine, Trino in dev or Athena on AWS (PLAN.md C6.6).
+"""QueryEngine: run SQL on the lake's query engine, Trino in dev or Athena on AWS (docs/design.md C6.6).
 
-This is one of the two places where the environment picks the code (CLAUDE.md): QUERY_ENGINE=trino|athena,
+This is one of the two places where the environment picks the code (docs/design.md C2): QUERY_ENGINE=trino|athena,
 read once by make_engine(). Everything above it (processor.maintain) asks for "compact this table" or
 "expire its old snapshots" and never knows which engine answered.
 
 Trino needs no client library: its HTTP API is "POST the SQL, then follow nextUri until there is none".
 Athena uses boto3 (already here): start the query, then poll until it finishes.
 
-Never called from a page load: the dashboard reads static JSON only (CLAUDE.md).
+Never called from a page load: the dashboard reads static JSON only (docs/design.md C6.3).
 """
 
 from __future__ import annotations

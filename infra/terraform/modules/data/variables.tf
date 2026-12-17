@@ -26,7 +26,7 @@ variable "serving_bucket" {
 }
 
 variable "public_prefixes" {
-  description = "Serving-bucket prefixes anyone may read. Everything else stays private (CLAUDE.md Safety)."
+  description = "Serving-bucket prefixes anyone may read. Everything else stays private (docs/design.md C6.7)."
   type        = list(string)
   default     = ["live/", "stats/"]
 }

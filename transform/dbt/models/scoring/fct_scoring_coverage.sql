@@ -1,4 +1,4 @@
--- How much of CTA's output could be scored, per day and line (PLAN.md C4 "Unpaired predictions are
+-- How much of CTA's output could be scored, per day and line (docs/design.md C4 "Unpaired predictions are
 -- counted and reported"). A low paired share means Second Opinion had nothing to say at that moment
 -- (no model, a train with no known last passage, a timetable gap); a low truth share means passages
 -- weren't detected (a train vanished from the feed).

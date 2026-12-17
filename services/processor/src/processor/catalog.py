@@ -1,4 +1,4 @@
-"""Catalog factory: one of the two places where config picks which code runs (CLAUDE.md, PLAN.md C2).
+"""Catalog factory: one of the two places where config picks which code runs (docs/design.md C2).
 
 CATALOG_TYPE=rest -> the Iceberg REST catalog (dev). CATALOG_TYPE=glue -> AWS Glue (hybrid/prod).
 """

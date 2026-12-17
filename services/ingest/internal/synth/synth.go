@@ -1,5 +1,5 @@
 // Package synth generates realistic fake CTA responses, so replay and CI work without real
-// recordings (CTA's license doesn't clearly allow publishing those; PLAN.md C12).
+// recordings (CTA's license doesn't clearly allow publishing those; docs/design.md C12).
 //
 // Trains run along the real station sequences from GTFS (fixtures/synthetic/lines.json). Each
 // segment takes its scheduled time plus random variation, with occasional delays. From that "true"

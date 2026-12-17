@@ -1,4 +1,4 @@
-"""Every setting the processor reads, validated once at startup (PLAN.md B3, C8).
+"""Every setting the processor reads, validated once at startup (docs/design.md B3, C8).
 
 pydantic-settings maps each field to the environment variable with the same name (upper case), converts
 it to the declared type, and refuses to start with a list of every problem if anything is missing or wrong.
@@ -48,13 +48,13 @@ class Settings(LakeSettings):
     iceberg_commit_seconds: int = Field(gt=0)
     health_port: int = Field(gt=0, le=65535)
 
-    # Predictions (P4, PLAN.md C5): the model file comes from the serving bucket; only trains of this
+    # Predictions (P4, docs/design.md C5): the model file comes from the serving bucket; only trains of this
     # source are predicted (a replay during the live run never gets the live model, or the other way round).
     data_source: Literal["live", "replay"]
     serving_bucket: str = Field(min_length=1)
     scored_stations: str = Field(min_length=1)  # comma-separated station IDs (mapids), same list ingest polls
     # How far ahead we predict. At least 20: scoring judges arrivals up to 15 min out by the ACTUAL arrival, so a
-    # cap at 15 would drop our worst over-predictions (PLAN.md C4 "As built").
+    # cap at 15 would drop our worst over-predictions (docs/design.md C4 "As built").
     prediction_horizon_max_min: int = Field(ge=20, le=60)
     model_refresh_minutes: int = Field(gt=0)
     live_snapshot_seconds: int = Field(gt=0)  # how often live/*.json are rewritten for the dashboard

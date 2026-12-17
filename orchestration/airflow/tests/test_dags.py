@@ -1,4 +1,4 @@
-"""Every DAG imports cleanly, keeps the schedule PLAN.md C6.6 gives it, and the chain is wired by data."""
+"""Every DAG imports cleanly, keeps the schedule docs/design.md C6.6 gives it, and the chain is wired by data."""
 
 from __future__ import annotations
 

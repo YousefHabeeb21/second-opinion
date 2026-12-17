@@ -1,4 +1,4 @@
-"""iceberg_maintenance (PLAN.md C6.6): each morning, compact every lake table and expire its old snapshots.
+"""iceberg_maintenance (docs/design.md C6.6): each morning, compact every lake table and expire its old snapshots.
 
 The same command as `make maintain` (processor.maintain, through QueryEngine: Trino in dev, Athena on AWS).
 06:00 Chicago: after the night's build and publish (done by ~04:40), before the morning rush. The clock alone

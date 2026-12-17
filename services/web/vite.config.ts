@@ -22,7 +22,7 @@ export default defineConfig(({ mode }) => {
       port: 3000,
       strictPort: true,
       proxy: {
-        // /data/live/trains.json -> <DATA_BASE_URL>/live/trains.json (PLAN.md C6.3). Only the public files
+        // /data/live/trains.json -> <DATA_BASE_URL>/live/trains.json (docs/design.md C6.3). Only the public files
         // (live/ and stats/, plain names, no "..") are forwarded, so the dev server can never reach the bucket's
         // private model/ files or another bucket, matching the bucket policy on AWS. Anything else: not forwarded.
         [PUBLIC_DATA_PATTERN]: {

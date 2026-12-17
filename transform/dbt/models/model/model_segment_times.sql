@@ -1,5 +1,5 @@
 {#
-  Model v1 (PLAN.md C5): how long each stretch of track takes, by day type and hour, learned from
+  Model v1 (docs/design.md C5): how long each stretch of track takes, by day type and hour, learned from
   the last 28 days of real traversals. One new version per build; old versions are kept, so every
   prediction can be traced to the exact model that made it.
   Rebuilding the same day replaces that day's version: the pre-hook deletes it, then the new rows are

@@ -18,7 +18,7 @@ services:
     environment:
       FLOCI_DEFAULT_REGION: ${AWS_REGION}
       FLOCI_HOSTNAME: floci
-      # Storage, measured in P1 (docs/walkthroughs/p1-ingest.md):
+      # Storage, measured on the real-data run:
       # - S3 (the lake) and DynamoDB (train state) use wal = write-ahead log: survives restarts and `docker kill`.
       # - Kinesis stays in memory. Floci's on-disk Kinesis gets slower as the stream grows (80 records took
       #   2.9 s with 26k already stored), which would stall a weeks-long run. Kinesis is only a 24 h buffer,
@@ -117,7 +117,7 @@ services:
     restart: unless-stopped
     stop_grace_period: 60s                # final flush: Iceberg commit, state, checkpoint
 
-  # Airflow (PLAN.md C6.6): the nightly jobs. One container (airflow standalone); UI on http://localhost:8085.
+  # Airflow (docs/design.md C6.6): the nightly jobs. One container (airflow standalone); UI on http://localhost:8085.
   # Recreate it (make airflow) after changing DAGs, SQL or .env files: it runs the code it was built with.
   airflow:
     profiles: ["app"]
@@ -152,7 +152,7 @@ services:
     mem_limit: 2g                         # can't squeeze Floci (which holds the stream) or Trino
     restart: unless-stopped
 
-  # ── TypeScript dashboard (PLAN.md C6.3): Vite dev server on http://localhost:3000 ──
+  # ── TypeScript dashboard (docs/design.md C6.3): Vite dev server on http://localhost:3000 ──
   # Reads only the public live/ and stats/ JSON files, so it gets only its four settings (least privilege).
   web:
     profiles: ["app"]
@@ -190,7 +190,7 @@ services:
       - .:/work
     working_dir: /work
 
-  # dbt (PLAN.md C6.5): the SQL models and tests. The project folder is mounted, so edits need no rebuild.
+  # dbt (docs/design.md C6.5): the SQL models and tests. The project folder is mounted, so edits need no rebuild.
   dbt:
     profiles: ["tools"]
     build:

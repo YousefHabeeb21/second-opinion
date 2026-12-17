@@ -1,4 +1,4 @@
-# How dbt connects (PLAN.md B3, C6.5). Every value comes from the env file; DBT_TARGET picks the engine.
+# How dbt connects (docs/design.md B3, C6.5). Every value comes from the env file; DBT_TARGET picks the engine.
 #   dev  -> Trino on your laptop (reads the same Iceberg tables as everything else)
 #   prod -> Athena on AWS (hybrid/prod). No defaults: a missing setting fails at once, by name.
 #           (CI parses this target with dummy ATHENA_* values; parsing never connects.)

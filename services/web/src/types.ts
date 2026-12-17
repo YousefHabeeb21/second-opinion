@@ -1,4 +1,4 @@
-// The JSON files the dashboard reads (PLAN.md C7). All times are UTC ISO-8601 strings ending in Z.
+// The JSON files the dashboard reads (docs/design.md C7). All times are UTC ISO-8601 strings ending in Z.
 // The processor writes live/*.json every LIVE_SNAPSHOT_SECONDS; Airflow writes stats/*.json nightly.
 
 // ── live/trains.json ──

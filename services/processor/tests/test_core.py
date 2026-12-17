@@ -116,7 +116,7 @@ def test_passage_ids_are_deterministic() -> None:
 
 
 def test_restart_from_saved_state_detects_the_same_passages() -> None:
-    """PLAN.md C11 P2: a processor restart keeps arrival detection working."""
+    """A processor restart keeps arrival detection working."""
     readings = [
         position("812", s, t) for s, t in [("41400", 0), ("41400", 30), ("41000", 60), ("41000", 90), ("40560", 120)]
     ]

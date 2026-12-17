@@ -1,6 +1,6 @@
 version: 2
 
-# Reference tables built from the current GTFS timetable (PLAN.md C6.5). Rebuilt by every `dbt build`.
+# Reference tables built from the current GTFS timetable (docs/design.md C6.5). Rebuilt by every `dbt build`.
 models:
   - name: dim_station_sequences
     description: >

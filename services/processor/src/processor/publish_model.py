@@ -1,4 +1,4 @@
-"""Publish the live model for the processor (PLAN.md C5, C6.6 `publish`).
+"""Publish the live model for the processor (docs/design.md C5, C6.6 `publish`).
 
 dbt builds one model version per day in model.segment_times. This picks the version that should be
 live today, joins it with the station order (marts.dim_station_sequences), and writes one JSON file the
@@ -80,7 +80,7 @@ def is_preview(v: Version) -> bool:
 def pick_live_version(
     versions: list[Version], today: date, data_source: str, *, allow_dirty: bool = False, only: str | None = None
 ) -> Version | None:
-    """The newest model_date that is not after today, ties broken by the latest build (PLAN.md C5).
+    """The newest model_date that is not after today, ties broken by the latest build (docs/design.md C5).
     Never a future version or a preview (look-ahead), never the other source's model, and for live data
     only reproducible builds unless allow_dirty (dev experiments).
     only = the one version allowed (Airflow's publish passes the version its build just tested: dbt writes the

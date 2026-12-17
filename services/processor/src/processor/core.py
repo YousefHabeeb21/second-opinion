@@ -1,8 +1,8 @@
-"""The processor's logic, with no AWS calls: most tests target this module (PLAN.md C6.2).
+"""The processor's logic, with no AWS calls: most tests target this module (docs/design.md C6.2).
 
 process_batch() takes raw Kinesis records and the current train state, and returns the rows to write.
 
-Passage detection (PLAN.md C4): a train has passed station S when its readings stop showing S as its
+Passage detection (docs/design.md C4): a train has passed station S when its readings stop showing S as its
 next station. passed_at is the midpoint between CTA's reading time (predicted_at) of the last reading
 still showing S and the first reading that doesn't, so the uncertainty is half that gap.
 """
@@ -68,7 +68,7 @@ class BatchResult:
 
 @dataclass(frozen=True)
 class Predictor:
-    """What step 4 needs (PLAN.md C6.2): the model, which source's trains to predict, where and how far ahead."""
+    """What step 4 needs (docs/design.md C6.2): the model, which source's trains to predict, where and how far ahead."""
 
     model: Model
     data_source: str
@@ -122,7 +122,7 @@ def predict_for(p: TrainPosition, states: States, predictor: Predictor, res: Bat
     if s.source != predictor.data_source:
         return  # the other source's trains (a replay during the live run) never use this model
     if predictor.model.model_date > chicago_today(p.polled_at).isoformat():
-        # This model learned from the day of this reading, so using it would be look-ahead (PLAN.md C5): a live
+        # This model learned from the day of this reading, so using it would be look-ahead (docs/design.md C5): a live
         # backlog after downtime over midnight, or a replay (which keeps the recording's dates) with a model
         # built after the recording. Same rule for both sources; a replay demo builds its model dated on the
         # recording's first day.

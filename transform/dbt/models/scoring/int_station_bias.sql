@@ -1,4 +1,4 @@
--- Bias correction (PLAN.md C4). CTA predicts when a train *arrives*, but the truth is when it *passes*
+-- Bias correction (docs/design.md C4). CTA predicts when a train *arrives*, but the truth is when it *passes*
 -- (leaves), so dwell time makes CTA look early by about the same amount every time at a station. Each
 -- predictor's median signed error per station, learned from the bias_days days BEFORE the day being
 -- scored (never that day itself), is subtracted. Same rule for both predictors. The scoreboard applies it

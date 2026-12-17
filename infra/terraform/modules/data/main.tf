@@ -1,8 +1,8 @@
-# Every data service Second Opinion uses (PLAN.md C6.7).
+# Every data service Second Opinion uses (docs/design.md C6.7).
 # The same module builds the Floci stand-ins in dev and the real resources in hybrid/prod:
 # where the provider points is decided by AWS_ENDPOINT_URL, not by this code.
 
-# ── Budget: on real AWS, the first thing that exists (PLAN.md B7 safety rule 3) ──
+# ── Budget: on real AWS, the first thing that exists (docs/going-live.md) ──
 # Paid resources list it in depends_on, so the alarm is created before anything can cost money.
 resource "aws_budgets_budget" "monthly" {
   count        = var.enable_budget ? 1 : 0

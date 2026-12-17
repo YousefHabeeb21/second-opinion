@@ -28,7 +28,7 @@ func main() {
 		os.Exit(probe())
 	}
 
-	// JSON logs, one object per line (PLAN.md C6.8).
+	// JSON logs, one object per line (docs/design.md C6.8).
 	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
 
 	cfg, err := config.Load(os.Getenv)

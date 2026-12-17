@@ -1,4 +1,4 @@
-"""The flush: what makes the processor safe to kill at any moment (PLAN.md C6.2).
+"""The flush: what makes the processor safe to kill at any moment (docs/design.md C6.2).
 
 Order matters:
     1. Iceberg commit (+ quarantine file)   the rows are safe in the lake

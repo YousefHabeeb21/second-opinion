@@ -1,4 +1,4 @@
--- The head-to-head, one row per CTA prediction (PLAN.md C4): what CTA said, what Second Opinion said at
+-- The head-to-head, one row per CTA prediction (docs/design.md C4): what CTA said, what Second Opinion said at
 -- the same moment, and when the train actually came.
 --   pairing: our latest prediction for the same train and platform made at or before CTA's poll, and
 --            no more than pairing_window_seconds earlier. Both are judged on what they said at that moment.

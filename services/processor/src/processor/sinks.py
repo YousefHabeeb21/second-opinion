@@ -1,4 +1,4 @@
-"""Buffers rows in memory and writes them out on flush (PLAN.md C6.2).
+"""Buffers rows in memory and writes them out on flush (docs/design.md C6.2).
 
 Iceberg: one commit per table per flush (~60 s), so files are fewer and larger than one per batch.
 Quarantine: bad records as one JSON-lines file per flush under s3://<lake>/quarantine/dt=YYYY-MM-DD/.
@@ -78,7 +78,7 @@ LIVE_CACHE_CONTROL = "public, max-age=5"
 
 
 class LiveSnapshotSink:
-    """Writes the dashboard's live files: three small PutObjects per snapshot (PLAN.md C6.2)."""
+    """Writes the dashboard's live files: three small PutObjects per snapshot (docs/design.md C6.2)."""
 
     def __init__(self, s3: S3Client, bucket: str) -> None:
         self.s3, self.bucket = s3, bucket

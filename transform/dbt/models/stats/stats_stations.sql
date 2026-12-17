@@ -1,4 +1,4 @@
--- The station list (stats/stations.json, PLAN.md C7): every scored station with its name, lines and position,
+-- The station list (stats/stations.json, docs/design.md C7): every scored station with its name, lines and position,
 -- and who has been more accurate there over the last 7 complete days: the lower bias-corrected MAE ("leader";
 -- none when the two are within leader_tie_seconds, or under min_cell_pairs). The win rates are published too:
 -- a station can lead on win rate but not on MAE (many small wins, a few big losses).

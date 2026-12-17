@@ -1,4 +1,4 @@
--- The order trains visit stations, from the current GTFS timetable (PLAN.md C6.5).
+-- The order trains visit stations, from the current GTFS timetable (docs/design.md C6.5).
 -- One row per stop of each distinct "pattern": one exact list of stations that timetable trips follow.
 -- Examples: Red Line Howard -> 95th; Brown Line Kimball -> Loop -> Kimball (the Loop lines run each trip
 -- out and back as one round trip, so a station such as Merchandise Mart appears twice in one pattern).
@@ -6,7 +6,7 @@
 --
 -- There is no CTA direction code (trDr) here on purpose: the live feed flips it partway through Loop
 -- trips (a Brown Line train is "5" up to Merchandise Mart and "1" from Washington/Wells), so the model
--- names a segment by its ordered station pair, which already says which way the train is going (PLAN.md C5).
+-- names a segment by its ordered station pair, which already says which way the train is going (docs/design.md C5).
 with platform_stops as (
     select
         trips.route_id as route,

@@ -1,4 +1,4 @@
-// Package model turns CTA responses into the events we put on Kinesis (PLAN.md C7).
+// Package model turns CTA responses into the events we put on Kinesis (docs/design.md C7).
 //
 // Every event is one flat JSON object: the envelope fields (type, schema_version, event_id,
 // emitted_at) plus the event's own fields. All times are UTC.

@@ -1,4 +1,4 @@
-"""gtfs_static_refresh (PLAN.md C6.6): load CTA's published timetable every morning, before the nightly build.
+"""gtfs_static_refresh (docs/design.md C6.6): load CTA's published timetable every morning, before the nightly build.
 
 The same command as `make gtfs`. It is safe to run daily: the feed version is a hash of the timetable's
 contents, so an unchanged feed is skipped, and a new one replaces its own rows (processor/gtfs.py).

@@ -1,5 +1,5 @@
 -- Every scored pair (paired, with a known arrival, within the horizon), with both errors bias-corrected and the
--- winner (PLAN.md C4). One definition for every scoreboard: fct_scoreboard_daily and the stats_* roll-ups all
+-- winner (docs/design.md C4). One definition for every scoreboard: fct_scoreboard_daily and the stats_* roll-ups all
 -- read this, so a win or an error means the same thing everywhere.
 -- Bias (int_station_bias) is subtracted only when the station has at least min_bias_pairs earlier pairs.
 -- A view, read by three tables each night (the bias join runs three times): cheap at today's volume. Once

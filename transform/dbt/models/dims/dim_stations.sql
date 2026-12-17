@@ -1,4 +1,4 @@
--- One row per L station that the current timetable serves (PLAN.md C6.5).
+-- One row per L station that the current timetable serves (docs/design.md C6.5).
 -- station_id is the GTFS parent station, which is CTA's station ID ("mapid") in the live feed.
 -- Stations no trip stops at (closed or not yet open) are left out.
 with stations as (

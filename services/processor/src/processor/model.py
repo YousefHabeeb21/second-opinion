@@ -1,4 +1,4 @@
-"""Second Opinion's own arrival predictions (PLAN.md C5 "Prediction", C6.2 step 4).
+"""Second Opinion's own arrival predictions (docs/design.md C5 "Prediction", C6.2 step 4).
 
 The model file (published by processor.publish_model) holds, for every stretch of track, the typical
 travel time for each day type and hour. For a train that passed station S0 at time p and is now heading
@@ -42,7 +42,7 @@ if TYPE_CHECKING:
 log = logging.getLogger("processor")
 
 # Never predict that a train still has less than this left of the stretch it's on: it hasn't passed
-# the next station yet, so "already there" would be wrong (PLAN.md C5).
+# the next station yet, so "already there" would be wrong (docs/design.md C5).
 MIN_REMAINING = timedelta(seconds=15)
 
 # After a failed model check, try again this soon (not a whole MODEL_REFRESH_MINUTES later).
@@ -113,7 +113,7 @@ class Model:
     def path(
         self, route: str, a: str, b: str, destination_stop_id: str, next_stop_id: str
     ) -> tuple[Pattern, int] | None:
-        """The pattern this train is on and the index of a in it (PLAN.md C5 "Path to the target").
+        """The pattern this train is on and the index of a in it (docs/design.md C5 "Path to the target").
         Among the patterns holding a->b: prefer the one ending at the train's destination station, then the
         one whose platform at b is the platform the train reports heading to, then the most common."""
         options = self.steps.get((route, a, b))
@@ -212,7 +212,7 @@ def prediction_rows(
 
 
 def check(model: Model, data_source: str, now: datetime) -> None:
-    """Second line of defence after the publisher (PLAN.md C5): never use the other source's model, a model
+    """Second line of defence after the publisher (docs/design.md C5): never use the other source's model, a model
     dated after today, or a preview (built before its own date). Raises ModelRejected."""
     if not is_from_source(model.version, data_source):
         raise ModelRejected(f"{model.version} is not a {data_source} model")

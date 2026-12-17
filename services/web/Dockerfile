@@ -1,4 +1,4 @@
-# Second Opinion dashboard (PLAN.md C6.3). Node runs only the tools (Vite, tsc, Vitest); the page itself is static.
+# Second Opinion dashboard (docs/design.md C6.3). Node runs only the tools (Vite, tsc, Vitest); the page itself is static.
 FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./

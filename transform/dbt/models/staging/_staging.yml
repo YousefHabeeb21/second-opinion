@@ -33,7 +33,7 @@ models:
       - name: stop_id
         data_tests: [not_null]
   - name: stg_station_passages
-    description: Every detected passage, once each, current DATA_SOURCE only (the truth, PLAN.md C4).
+    description: Every detected passage, once each, current DATA_SOURCE only (the truth, docs/design.md C4).
     columns:
       - name: event_id
         data_tests: [unique, not_null]

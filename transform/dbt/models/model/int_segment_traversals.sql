@@ -1,4 +1,4 @@
--- Every time a train went from one station to the next, and how long it took (PLAN.md C5).
+-- Every time a train went from one station to the next, and how long it took (docs/design.md C5).
 -- Built from consecutive passages of the same run. Rebuilt whole each night: fine at v1's size; make it
 -- incremental by service day if it ever gets slow. A pair is kept only if it is a step in the
 -- timetable's station order (dim_station_sequences), which drops:

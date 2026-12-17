@@ -1,4 +1,4 @@
--- The one timetable version everything else uses: the most recently *first* loaded (PLAN.md C6.5).
+-- The one timetable version everything else uses: the most recently *first* loaded (docs/design.md C6.5).
 -- A --force reload of an old timetable keeps its first_loaded_at, so it can't become current by accident.
 select
     feed_version,
