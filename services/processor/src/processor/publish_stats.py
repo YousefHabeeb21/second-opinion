@@ -160,6 +160,8 @@ def build_scoreboard(scoreboard: list[Row], daily: list[Row], coverage: list[Row
             "by_line_horizon": line_horizon,
             "by_station": {r["station_id"]: metrics(r) for r in rows if r["scope"] == "station"},
             "by_model_version": {r["model_version"]: metrics(r) for r in rows if r["scope"] == "model_version"},
+            # Chicago hour of day ("0".."23", JSON keys are strings): when in the day each side does better
+            "by_hour": {str(int(r["hour_of_day"])): metrics(r) for r in rows if r["scope"] == "hour"},
         }
 
     def cover(r: Row) -> Row:

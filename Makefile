@@ -13,7 +13,8 @@ GIT_SHA := $(shell git rev-parse --short=7 HEAD 2>/dev/null || echo nogit)$(if $
 .PHONY: help up down clean ps logs env-check local-guard wait-floci tf-local tf awsl bootstrap check fmt validate lint \
         test-go ingest-build synth replay ingest ingest-stop stream-stats redrive \
         test-py processor processor-stop lake-stats gtfs model-publish dbt dbt-build dbt-tmp-clean hooks \
-        airflow airflow-stop test-airflow stats-publish maintain
+        airflow airflow-stop test-airflow stats-publish maintain \
+        web web-stop test-web
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-12s\033[0m %s\n",$$1,$$2}'
@@ -188,6 +189,18 @@ dbt-tmp-clean: env-check local-guard ## Drop *__dbt_tmp tables a failed dbt unit
 NS = $(shell sed -n 's/^ICEBERG_NAMESPACE=\([A-Za-z0-9_]*\).*/\1/p' $(ENV_FILE))
 TRINO_CATALOG = $(shell sed -n 's/^TRINO_CATALOG=\([A-Za-z0-9_]*\).*/\1/p' $(ENV_FILE))
 REF_NS = $(shell sed -n 's/^REF_NAMESPACE=\([A-Za-z0-9_]*\).*/\1/p' $(ENV_FILE))
+
+# ── P6: TypeScript dashboard ─────────────────────────────────────────────
+web: env-check ## Run the dashboard in the background (http://localhost:3000)
+	$(COMPOSE) up -d --build --no-deps web   # --no-deps: never restart the stack under a live run
+	@echo "Dashboard: http://localhost:3000 · Logs: make logs S=web"
+
+web-stop: env-check ## Stop the dashboard
+	$(COMPOSE) stop web
+
+test-web: env-check ## Dashboard: tsc, eslint, vitest, production build (in Docker)
+	docker build -q --target test -t second-opinion/web:test services/web >/dev/null
+	docker run --rm --env-file $(ENV_FILE) second-opinion/web:test
 
 lake-stats: env-check ## Row counts in the raw Iceberg tables, via Trino
 	@test -n "$(NS)" -a -n "$(TRINO_CATALOG)" || { echo "ICEBERG_NAMESPACE or TRINO_CATALOG missing in $(ENV_FILE)"; exit 1; }

@@ -153,6 +153,27 @@ services:
     mem_limit: 2g                         # can't squeeze Floci (which holds the stream) or Trino
     restart: unless-stopped
 
+  # ── TypeScript dashboard (PLAN.md C6.3): Vite dev server on http://localhost:3000 ──
+  # Reads only the public live/ and stats/ JSON files, so it gets only its four settings (least privilege).
+  web:
+    profiles: ["app"]
+    build:
+      context: ./services/web
+      target: dev
+    image: second-opinion/web:dev
+    environment:
+      APP_ENV: ${APP_ENV:-dev}
+      DATA_BASE_URL: ${DATA_BASE_URL}
+      MAP_STYLE_URL: ${MAP_STYLE_URL}
+      LIVE_SNAPSHOT_SECONDS: ${LIVE_SNAPSHOT_SECONDS}
+      MODEL_REFRESH_MINUTES: ${MODEL_REFRESH_MINUTES}
+    ports: ["127.0.0.1:3000:3000"]
+    volumes:
+      - ./services/web:/app               # edits show up live
+      - /app/node_modules                 # ...but keep the image's own packages
+    depends_on: [floci]
+    restart: unless-stopped
+
   # ── One-shot tools (run by the Makefile, so you don't install them) ──
   terraform:
     profiles: ["tools"]

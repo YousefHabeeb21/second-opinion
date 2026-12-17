@@ -1,0 +1,21 @@
+{
+ "generated_at": "2026-12-17T02:00:34.097400Z",
+ "ingest_last_poll": "2026-12-17T01:59:21Z",
+ "ingest_state": "running",
+ "calls_today": 415,
+ "budget": 100000,
+ "processor_lag_s": 0.0,
+ "model_version": "2026-12-10-d10f9bc",
+ "model_built_at": "2026-12-11T03:04:16.177000Z",
+ "last_nightly_build": {
+  "state": "ok",
+  "service_date": "2026-12-16",
+  "finished_at": "2026-12-17T01:16:01.519886Z",
+  "model_version": "2026-12-16-b67b78b"
+ },
+ "last_gtfs_refresh": {
+  "state": "ok",
+  "service_date": "2026-12-16",
+  "finished_at": "2026-12-17T01:15:16.274015Z"
+ }
+}

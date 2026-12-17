@@ -1,0 +1,159 @@
+{
+ "format_version": 1,
+ "generated_at": "2026-12-17T01:16:03.362962Z",
+ "source": "live",
+ "as_of": "2026-12-15",
+ "model_version": "2026-12-16-b67b78b",
+ "code_version": "b67b78b",
+ "built_at": "2026-12-17T01:15:41.890000Z",
+ "lines": [
+  {
+   "route": "Blue",
+   "name": "Blue Line",
+   "color": "#00A1DE",
+   "text_color": "#FFFFFF"
+  },
+  {
+   "route": "Brn",
+   "name": "Brown Line",
+   "color": "#62361B",
+   "text_color": "#FFFFFF"
+  },
+  {
+   "route": "G",
+   "name": "Green Line",
+   "color": "#009B3A",
+   "text_color": "#FFFFFF"
+  },
+  {
+   "route": "Org",
+   "name": "Orange Line",
+   "color": "#F9461C",
+   "text_color": "#FFFFFF"
+  },
+  {
+   "route": "P",
+   "name": "Purple Line",
+   "color": "#522398",
+   "text_color": "#FFFFFF"
+  },
+  {
+   "route": "Pink",
+   "name": "Pink Line",
+   "color": "#E27EA6",
+   "text_color": "#FFFFFF"
+  },
+  {
+   "route": "Red",
+   "name": "Red Line",
+   "color": "#C60C30",
+   "text_color": "#FFFFFF"
+  },
+  {
+   "route": "Y",
+   "name": "Yellow Line",
+   "color": "#F9E300",
+   "text_color": "#000000"
+  }
+ ],
+ "stations": [
+  {
+   "station_id": "40170",
+   "name": "Ashland (Green/Pink)",
+   "lines": [
+    "G",
+    "Pink"
+   ],
+   "lat": 41.885269,
+   "lon": -87.666969,
+   "accessible": true,
+   "platforms": [
+    {
+     "stop_id": "30032",
+     "label": "to Loop, Ashland/63rd, Cottage Grove"
+    },
+    {
+     "stop_id": "30033",
+     "label": "to Harlem/Lake, 54th/Cermak"
+    }
+   ],
+   "last_7_days": {
+    "pairs": 1509,
+    "enough_pairs": true,
+    "so_win_rate": 0.508,
+    "cta_win_rate": 0.381,
+    "so_mae_s": 38.5,
+    "cta_mae_s": 48.9,
+    "leader": "so"
+   }
+  },
+  {
+   "station_id": "41320",
+   "name": "Belmont (Red/Brown/Purple)",
+   "lines": [
+    "Brn",
+    "P",
+    "Red"
+   ],
+   "lat": 41.939751,
+   "lon": -87.65338,
+   "accessible": true,
+   "platforms": [
+    {
+     "stop_id": "30255",
+     "label": "to Howard"
+    },
+    {
+     "stop_id": "30256",
+     "label": "to 95th/Dan Ryan"
+    },
+    {
+     "stop_id": "30257",
+     "label": "to Kimball, Linden"
+    },
+    {
+     "stop_id": "30258",
+     "label": "to Loop"
+    }
+   ],
+   "last_7_days": {
+    "pairs": 2072,
+    "enough_pairs": true,
+    "so_win_rate": 0.342,
+    "cta_win_rate": 0.56,
+    "so_mae_s": 58.9,
+    "cta_mae_s": 47.6,
+    "leader": "cta"
+   }
+  },
+  {
+   "station_id": "41450",
+   "name": "Chicago (Red)",
+   "lines": [
+    "Red"
+   ],
+   "lat": 41.896671,
+   "lon": -87.628176,
+   "accessible": true,
+   "platforms": [
+    {
+     "stop_id": "30279",
+     "label": "to Howard"
+    },
+    {
+     "stop_id": "30280",
+     "label": "to 95th/Dan Ryan"
+    }
+   ],
+   "last_7_days": {
+    "pairs": 1149,
+    "enough_pairs": true,
+    "so_win_rate": 0.335,
+    "cta_win_rate": 0.616,
+    "so_mae_s": 71.2,
+    "cta_mae_s": 49.5,
+    "leader": "cta"
+   }
+  }
+ ]
+}

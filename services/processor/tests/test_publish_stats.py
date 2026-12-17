@@ -86,6 +86,7 @@ def test_scoreboard_shape() -> None:
         cell(scope="line_horizon", route="Red", horizon_bucket="0-2"),
         cell(scope="station", station_id="41400"),
         cell(scope="model_version", model_version="2026-12-11-abc1234"),
+        cell(scope="hour", hour_of_day=8),
         cell(period="all_time", from_date=date(2026, 12, 1)),
     ]
     daily = [
@@ -114,6 +115,7 @@ def test_scoreboard_shape() -> None:
     assert week["window"] == {"from": "2026-12-04", "to": "2026-12-10"}
     assert week["from"] == "2026-12-04" and week["to"] == "2026-12-10" and week["overall"]["pairs"] == 900
     assert set(week["by_model_version"]) == {"2026-12-11-abc1234"}
+    assert set(week["by_hour"]) == {"8"} and week["by_hour"]["8"]["pairs"] == 900  # JSON keys are strings
     assert set(week["by_line"]) == {"Red"} and set(week["by_horizon"]) == {"0-2"}
     assert week["by_line_horizon"]["Red"]["0-2"]["pairs"] == 900 and set(week["by_station"]) == {"41400"}
     assert doc["periods"]["all_time"]["from"] == "2026-12-01"
