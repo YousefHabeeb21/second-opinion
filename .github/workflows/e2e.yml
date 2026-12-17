@@ -1,0 +1,97 @@
+# End-to-end (PLAN.md C10): the whole pipeline on synthetic data, from CTA-shaped JSON to a scored head-to-head.
+# Runs on pull requests and by hand (Actions tab → e2e → Run workflow). Dev mode only: everything is in Floci.
+#
+#   day 1 (2026-12-01) replayed → lake → timetable → dbt builds a model dated day 2 from day 1 only (no look-ahead)
+#   → model published → day 2 replayed → the processor predicts with it → dbt scores day 2 → checks
+name: e2e
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ENV: dev
+      COMPOSE: docker compose --env-file .env.dev
+    steps:
+      - uses: actions/checkout@v4
+
+      # Two synthetic days, worked out when the job runs (Chicago time): day 1 = 2 days ago (history), day 2 =
+      # yesterday (the day we score). Both are in the past, as real scoring requires, and inside the publisher's
+      # 14-day window. Names come from .env.dev, like everywhere else.
+      - name: Dates and settings
+        run: |
+          echo "D1=$(TZ=America/Chicago date -d '-2 day' +%F)" >> "$GITHUB_ENV"
+          echo "D2=$(TZ=America/Chicago date -d '-1 day' +%F)" >> "$GITHUB_ENV"
+          echo "SHA=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
+          grep -E '^(SERVING_BUCKET|TRINO_CATALOG|ICEBERG_NAMESPACE|MARTS_NAMESPACE)=' .env.dev >> "$GITHUB_ENV"
+          # CI-only override (.local files are gitignored): check for a new model every minute, not every hour.
+          printf 'MODEL_REFRESH_MINUTES=1\n' > .env.dev.local
+
+      - name: Stack up + config check
+        run: |
+          make up
+          make config-check
+
+      - name: Synthetic recordings
+        run: |
+          make synth SYNTH_ARGS="-start ${D1}T07:00 -duration 3h -seed 1"
+          make synth SYNTH_ARGS="-start ${D2}T07:00 -duration 90m -seed 2 -out fixtures/recordings-day2"
+
+      - name: Day 1 → Kinesis → processor → lake
+        run: |
+          make replay REPLAY_SPEED=120
+          make processor
+          scripts/wait_for_lake.sh 240
+          scripts/wait_caught_up.sh 300   # all of day 1 committed, so the model sees the whole day
+
+      # The timetable comes from CTA's site (~51 MB): the job depends on it, as the nightly run does.
+      - name: Timetable + model dated day 2, built from day 1 only + publish
+        run: |
+          make gtfs
+          $COMPOSE build -q dbt
+          $COMPOSE run --rm -T --no-deps -e DBT_GIT_SHA="$SHA" dbt build --vars "{\"model_date\": \"$D2\"}"
+          make model-publish
+
+      # The processor looks for a model when a batch arrives (and every MODEL_REFRESH_MINUTES), so day 2's
+      # first batches load it.
+      - name: Day 2 → predictions with that model
+        run: |
+          $COMPOSE run --rm -T -e DATA_SOURCE=replay -e REPLAY_PATH=fixtures/recordings-day2 -e REPLAY_SPEED=60 ingest
+          scripts/wait_caught_up.sh 300
+
+      - name: Score day 2 (dbt build runs every test, including unique pairs and the no-look-ahead test)
+        run: |
+          $COMPOSE run --rm -T --no-deps -e DBT_GIT_SHA="$SHA" dbt build --vars "{\"score_from\": \"$D1\"}"
+
+      - name: Checks
+        run: |
+          raw="$TRINO_CATALOG.$ICEBERG_NAMESPACE"; marts="$TRINO_CATALOG.$MARTS_NAMESPACE"
+          q() { $COMPOSE exec -T trino trino --output-format TSV --execute "$1" 2>/dev/null | tail -1; }
+          fail=0
+          more() { if [ "${2:-0}" -gt 0 ] 2>/dev/null; then echo "✓ $1: $2"; else echo "✗ $1: ${2:-error}"; fail=1; fi; }
+          none() { if [ "${2:-x}" = "0" ]; then echo "✓ $1"; else echo "✗ $1: ${2:-error}"; fail=1; fi; }
+          more "raw positions"      "$(q "SELECT count(*) FROM $raw.train_positions")"
+          more "passages detected"  "$(q "SELECT count(*) FROM $raw.station_passages")"
+          more "model predictions"  "$(q "SELECT count(*) FROM $raw.model_predictions WHERE source = 'replay'")"
+          more "head-to-head pairs on day 2" "$(q "SELECT count(*) FROM $marts.fct_prediction_pairs
+            WHERE source = 'replay' AND service_date = date '$D2' AND so_eta IS NOT NULL AND horizon_bucket IS NOT NULL")"
+          none "no duplicate pairs" "$(q "SELECT count(*) - count(DISTINCT cta_event_id) FROM $marts.fct_prediction_pairs")"
+          none "no look-ahead (every model is dated on or before the day it predicted)" "$(q "SELECT count(*)
+            FROM $marts.fct_prediction_pairs WHERE so_eta IS NOT NULL AND substr(model_version, 1, 10) > cast(service_date AS varchar)")"
+          none "no predictions on day 1 (no model existed yet)" "$(q "SELECT count(*) FROM $marts.fct_prediction_pairs
+            WHERE source = 'replay' AND service_date = date '$D1' AND so_eta IS NOT NULL")"
+          # The live files exist and are fresh.
+          for f in trains boards health; do
+            age=$(curl -sf "http://localhost:4566/$SERVING_BUCKET/live/$f.json" | python3 -c \
+              "import json,sys,datetime as d; t=json.load(sys.stdin)['generated_at']; print(int((d.datetime.now(d.UTC)-d.datetime.fromisoformat(t.replace('Z','+00:00'))).total_seconds()))") || age=9999
+            if [ "$age" -lt 120 ]; then echo "✓ live/$f.json is ${age}s old"; else echo "✗ live/$f.json stale or missing ($age)"; fail=1; fi
+          done
+          exit $fail
+
+      - if: failure()
+        run: $COMPOSE --profile app logs --tail 80
+      - if: always()
+        run: make clean

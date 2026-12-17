@@ -16,6 +16,7 @@ data/
 *.tfstate
 *.tfstate.*
 *.tfplan
+*.tfplan.account
 crash.log
 
 # Python / Node / Go build output

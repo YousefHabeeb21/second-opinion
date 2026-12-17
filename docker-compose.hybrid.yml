@@ -1,0 +1,48 @@
+# Hybrid mode (PLAN.md B3): the same containers, talking to REAL AWS instead of Floci. The Makefile adds this file
+# when ENV=hybrid (`make ingest ENV=hybrid`, ...). Settings come from .env.hybrid (make env-hybrid writes it).
+#
+# Differences from dev, and nothing else:
+#  - no Floci / Iceberg REST / Trino: Kinesis, S3, DynamoDB, Glue and Athena are the real services;
+#  - each container can read your AWS login (aws sso login): ~/.aws is mounted at /aws-home/.aws and HOME points
+#    there, which is where every AWS SDK looks. Read-write, because the SDKs refresh the SSO token cache.
+
+# Its own Compose project: hybrid containers and volumes never mix with the dev run's (make down/clean ENV=hybrid
+# can't touch Floci's data, and dead letters / Airflow history stay per mode). Stop dev first: same ports.
+name: second-opinion-hybrid
+
+x-aws-login: &aws-login
+  environment:
+    HOME: /aws-home
+  volumes:
+    - ${HOME}/.aws:/aws-home/.aws
+
+services:
+  ingest:
+    <<: *aws-login
+    depends_on: !reset []
+    volumes:
+      - ./fixtures:/app/fixtures
+      - ingest-data:/app/data
+      - ${HOME}/.aws:/aws-home/.aws
+  processor:
+    <<: *aws-login
+    depends_on: !reset []
+    environment:
+      HOME: /aws-home
+      HEALTH_PORT: "8082"
+  airflow:
+    <<: *aws-login
+    depends_on: !reset []
+    volumes:
+      - airflow-home:/opt/airflow
+      - ${HOME}/.aws:/aws-home/.aws
+  dbt:
+    <<: *aws-login
+    depends_on: !reset []
+    volumes:
+      - ./transform/dbt:/dbt
+      - ${HOME}/.aws:/aws-home/.aws
+  awscli:
+    <<: *aws-login
+  web:
+    depends_on: !reset []

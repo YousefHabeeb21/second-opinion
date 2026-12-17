@@ -79,7 +79,6 @@ services:
       # too little for Floci and the others: Trino was killed mid-build twice on 2026-12-10. With a fixed heap,
       # a too-big query fails with an error instead (Trino caps a query at ~30% of the heap).
       - ./infra/local/trino/etc/jvm.config:/etc/trino/jvm.config:ro
-      - ./infra/local/trino/bootstrap.sql:/opt/so/bootstrap.sql:ro
     depends_on: [iceberg-rest]
     healthcheck:
       test: ["CMD", "/usr/lib/trino/bin/health-check"]

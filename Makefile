@@ -3,34 +3,45 @@
 
 ENV ?= dev
 ENV_FILE := .env.$(ENV)
-COMPOSE := docker compose --progress quiet --env-file $(ENV_FILE)
+# Hybrid adds docker-compose.hybrid.yml: no Floci/Trino, and each container can use your AWS login.
+COMPOSE_FILES := $(if $(filter hybrid,$(ENV)),-f docker-compose.yml -f docker-compose.hybrid.yml)
+COMPOSE := docker compose --progress quiet --env-file $(ENV_FILE) $(COMPOSE_FILES)
 TF_LOCAL := infra/terraform/envs/local
-# Commit of the dbt SQL, for model_version (PLAN.md C5). "-dirty" if transform/dbt has any uncommitted or
-# untracked change (git describe --dirty misses untracked files, e.g. a brand-new model).
-GIT_SHA := $(shell git rev-parse --short=7 HEAD 2>/dev/null || echo nogit)$(if $(shell git status --porcelain -- transform/dbt 2>/dev/null),-dirty,)
+# Commit of the code that builds and publishes models, for model_version (PLAN.md C5). "-dirty" if any of it has
+# an uncommitted or untracked change (git describe --dirty misses untracked files, e.g. a brand-new model).
+# P7: covers everything baked into the Airflow image (the SQL, the DAGs and the processor code it runs), not just the SQL.
+BAKED_CODE := transform/dbt orchestration/airflow services/processor
+GIT_SHA := $(shell git rev-parse --short=7 HEAD 2>/dev/null || echo nogit)$(if $(shell git status --porcelain -- $(BAKED_CODE) 2>/dev/null),-dirty,)
 
 .DEFAULT_GOAL := help
 .PHONY: help up down clean ps logs env-check local-guard wait-floci tf-local tf awsl bootstrap check fmt validate lint \
         test-go ingest-build synth replay ingest ingest-stop stream-stats redrive \
         test-py processor processor-stop lake-stats gtfs model-publish dbt dbt-build dbt-tmp-clean hooks \
         airflow airflow-stop test-airflow stats-publish maintain \
-        web web-stop test-web
+        web web-stop test-web config-check test-config env-hybrid aws-guard aws-data-plan aws-data-apply aws-destroy
 
 help: ## Show this list
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-12s\033[0m %s\n",$$1,$$2}'
 
 env-check:
-	@test -f $(ENV_FILE) || { echo "Missing $(ENV_FILE). Valid: ENV=dev (hybrid arrives in P7)."; exit 1; }
+	@test -f $(ENV_FILE) || { echo "Missing $(ENV_FILE). ENV=dev, or ENV=hybrid after make env-hybrid (docs/going-live.md)."; exit 1; }
 
-up: env-check ## Start the stack, create AWS resources in Floci, create lake namespaces
+# dev: start the local stand-ins for AWS and build the resources in them. hybrid: the resources already exist in
+# AWS (make aws-data-apply), so there's nothing to start: just prove the config and every connection.
+up: env-check ## Start the stack, create AWS resources in Floci, create lake namespaces (hybrid: config-check)
+ifeq ($(ENV),hybrid)
+	@$(MAKE) --no-print-directory config-check ENV=hybrid
+	@echo "✅ hybrid is ready: make ingest / processor / airflow / web ENV=hybrid"
+else
 	$(COMPOSE) up -d --wait floci iceberg-rest trino
 	@$(MAKE) --no-print-directory wait-floci tf-local bootstrap ENV=$(ENV)
 	@echo "✅ up (ENV=$(ENV)). Try: make check"
+endif
 
 down: env-check ## Stop the stack (data is kept)
 	$(COMPOSE) --profile app down
 
-clean: env-check ## Stop and DELETE all local data (Floci, catalog, Terraform state)
+clean: env-check local-guard ## Stop and DELETE all local data (Floci, catalog, Terraform state). dev only
 	$(COMPOSE) --profile app down -v
 	@# Removed inside the container: on Linux the files it wrote are owned by root.
 	$(COMPOSE) run --rm -T --entrypoint sh terraform -c 'rm -rf $(TF_LOCAL)/.terraform $(TF_LOCAL)/terraform.tfstate*'
@@ -66,8 +77,10 @@ tf: env-check local-guard ## Any terraform command on envs/local, e.g. make tf A
 awsl: env-check ## Any AWS CLI command against this env, e.g. make awsl ARGS="s3 ls"
 	$(COMPOSE) run --rm awscli $(ARGS)
 
-bootstrap: env-check ## Create the Iceberg namespaces (raw, ref) through Trino
-	$(COMPOSE) exec -T trino trino --file /opt/so/bootstrap.sql
+# Names from the env file (ICEBERG_NAMESPACE, REF_NAMESPACE): the namespaces our own writers fill. dbt makes its own.
+bootstrap: env-check ## Create the Iceberg namespaces our writers use (raw, ref) through Trino
+	@test -n "$(NS)" -a -n "$(REF_NS)" -a -n "$(TRINO_CATALOG)" || { echo "ICEBERG_NAMESPACE, REF_NAMESPACE or TRINO_CATALOG missing in $(ENV_FILE)"; exit 1; }
+	$(COMPOSE) exec -T trino trino --execute "CREATE SCHEMA IF NOT EXISTS $(TRINO_CATALOG).$(NS); CREATE SCHEMA IF NOT EXISTS $(TRINO_CATALOG).$(REF_NS); SHOW SCHEMAS FROM $(TRINO_CATALOG)" 2>&1 | grep -v -e jline -e 'dumb terminal'
 
 check: env-check ## Show that the stream, buckets, tables and namespaces exist
 	@echo "── Kinesis streams";       $(COMPOSE) run --rm -T awscli kinesis list-streams --query 'StreamNames' --output text
@@ -208,6 +221,62 @@ lake-stats: env-check ## Row counts in the raw Iceberg tables, via Trino
 	  SELECT 'train_positions' AS tbl, count(*) AS rows, count(DISTINCT event_id) AS distinct_ids FROM $(TRINO_CATALOG).$(NS).train_positions \
 	  UNION ALL SELECT 'cta_predictions', count(*), count(DISTINCT event_id) FROM $(TRINO_CATALOG).$(NS).cta_predictions \
 	  UNION ALL SELECT 'station_passages', count(*), count(DISTINCT event_id) FROM $(TRINO_CATALOG).$(NS).station_passages" 2>/dev/null
+
+# ── P7: config check + hybrid (real AWS) ─────────────────────────────────
+PY_RUN := docker run --rm -v "$(CURDIR)":/work -w /work python:3.13-slim
+
+config-check: env-check ## Check every setting of ENV (secrets masked), then test every connection (read-only)
+	$(PY_RUN) python scripts/gen_env.py check --env $(ENV)
+	@$(COMPOSE) run --rm -T --no-deps --entrypoint bash awscli /work/scripts/config_check.sh; rc=$$?; \
+	  $(PY_RUN) python scripts/gen_env.py policy --env $(ENV) data/serving-policy.json || rc=1; \
+	  test $$rc = 0 && echo "[config] all connections OK" || { echo "[config] something failed (see ✗ above)"; exit 1; }
+
+test-config: ## Tests for scripts/gen_env.py
+	$(PY_RUN) python -m unittest scripts/test_gen_env.py
+
+# Real AWS (docs/going-live.md). Terraform runs in a container with your AWS login and NO AWS_ENDPOINT_URL, so it
+# reaches the real account. Every step that creates or deletes makes you type the account id first.
+AWS_PROFILE ?= cta
+TF_HYBRID_DIR := infra/terraform/envs/hybrid
+TF_HYBRID := docker run --rm -v "$(CURDIR)":/work -w /work/$(TF_HYBRID_DIR) -v "$(HOME)/.aws":/root/.aws \
+	-e AWS_PROFILE=$(AWS_PROFILE) -e TF_IN_AUTOMATION=1 hashicorp/terraform:1.12.2
+AWS_CLI := docker run --rm -v "$(HOME)/.aws":/root/.aws -e AWS_PROFILE=$(AWS_PROFILE) amazon/aws-cli:2.22.0
+TF_HYBRID_VARS := -var-file=terraform.tfvars -var-file=budget.secret.tfvars
+
+aws-guard:
+	@test -z "$$CI" || { echo "Refusing: real AWS never runs from CI."; exit 1; }
+	@test -d "$(HOME)/.aws" || { echo "No ~/.aws: run aws configure sso --profile $(AWS_PROFILE) first (docs/going-live.md)."; exit 1; }
+	@test -f $(TF_HYBRID_DIR)/budget.secret.tfvars || { echo "Missing $(TF_HYBRID_DIR)/budget.secret.tfvars (copy the .example, add your email)."; exit 1; }
+	@$(AWS_CLI) sts get-caller-identity --query Account --output text >/dev/null 2>&1 || { echo "Not signed in: run aws sso login --profile $(AWS_PROFILE)"; exit 1; }
+
+aws-data-plan: aws-guard ## Real AWS: show what would be created (creates nothing)
+	$(TF_HYBRID) init -input=false
+	$(TF_HYBRID) plan -input=false $(TF_HYBRID_VARS) -out=hybrid.tfplan
+	@$(AWS_CLI) sts get-caller-identity --query Account --output text > $(TF_HYBRID_DIR)/hybrid.tfplan.account
+	@echo "Saved as hybrid.tfplan. make aws-data-apply applies exactly this plan."
+
+aws-data-apply: aws-guard ## Real AWS: create the planned resources (asks you to type the account id)
+	@test -f $(TF_HYBRID_DIR)/hybrid.tfplan || { echo "Run make aws-data-plan first, and read it."; exit 1; }
+	@acct=$$($(AWS_CLI) sts get-caller-identity --query Account --output text); \
+	  test "$$acct" = "$$(cat $(TF_HYBRID_DIR)/hybrid.tfplan.account 2>/dev/null)" || { echo "The plan was made for another account: run make aws-data-plan again."; exit 1; }; \
+	  echo "This creates REAL AWS resources that cost money in account $$acct (a budget alarm is created first)."; \
+	  read -p "Type the account id to continue: " typed; \
+	  test "$$typed" = "$$acct" || { echo "Didn't match: nothing created."; exit 1; }
+	$(TF_HYBRID) apply -input=false hybrid.tfplan
+	@rm -f $(TF_HYBRID_DIR)/hybrid.tfplan $(TF_HYBRID_DIR)/hybrid.tfplan.account
+	@$(MAKE) --no-print-directory env-hybrid
+
+env-hybrid: ## Write .env.hybrid from the hybrid Terraform outputs (after aws-data-apply)
+	@mkdir -p data
+	$(TF_HYBRID) output -json > data/tf-hybrid-outputs.json
+	$(PY_RUN) python scripts/gen_env.py hybrid --tf-output data/tf-hybrid-outputs.json --profile $(AWS_PROFILE)
+
+aws-destroy: aws-guard ## Real AWS: delete everything the hybrid Terraform made (asks for the account id)
+	@acct=$$($(AWS_CLI) sts get-caller-identity --query Account --output text); \
+	  echo "This DELETES every Second Opinion resource in account $$acct, including the data in its buckets."; \
+	  read -p "Type the account id to continue: " typed; \
+	  test "$$typed" = "$$acct" || { echo "Didn't match: nothing deleted."; exit 1; }
+	$(TF_HYBRID) destroy -input=false -auto-approve $(TF_HYBRID_VARS)
 
 # ── Safety ───────────────────────────────────────────────────────────────
 hooks: ## Once per clone: refuse commits that contain secrets (runs scripts/check_secrets.sh)
