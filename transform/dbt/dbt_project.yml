@@ -41,6 +41,7 @@ vars:
   max_segment_seconds: 1800   # longer than 30 min between two neighbouring stations is not travel
   cta_timezone: America/Chicago  # CTA's clock: day types and hours use it
   # Scoring settings (docs/design.md C4). Changing one changes what the scoreboard means: note it in C4.
+  test_days: 3                # staging tests check only the last 3 days (models/staging/_staging.yml)
   score_days: 2               # rebuild this many Chicago service days (today included) on every build
   truth_wait_minutes: 30      # a prediction is scored once this long has passed (its train has had time to arrive)
   pairing_window_seconds: 20  # ours must be made at or before CTA's poll, and no more than this earlier

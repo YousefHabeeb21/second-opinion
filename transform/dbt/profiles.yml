@@ -14,7 +14,7 @@ second_opinion:
       port: "{{ env_var('TRINO_PORT') | int }}"
       database: "{{ env_var('TRINO_CATALOG') }}"   # Trino's name for the Iceberg lake
       schema: staging         # default; each folder sets its own (dbt_project.yml)
-      threads: 4              # safe because the local catalog uses one SQLite connection (docker-compose.yml)
+      threads: 2              # 2, not 4: four heavy queries at once ran the 8 GB Docker VM out of memory (2026-12-18)
     prod:
       type: athena
       region_name: "{{ env_var('AWS_REGION') }}"

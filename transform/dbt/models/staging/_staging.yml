@@ -1,48 +1,66 @@
 version: 2
 
 # Tests run with `make dbt ARGS="build"` (or "test"). Each one is a SQL query that must return no rows.
+# The four raw-backed models are tested on their last test_days only: the raw tables are append-only and each
+# day was tested the night it arrived. Checking all history every night grew with the data until it ran Trino
+# out of memory (2026-12-18: ~800k model predictions a day).
 models:
   - name: stg_train_positions
     description: Every train reading, once each, current DATA_SOURCE only (live on the real-data machine).
     columns:
       - name: event_id
-        data_tests: [unique, not_null]
+        data_tests:
+          - unique: { config: { where: "polled_at >= current_timestamp - interval '{{ var('test_days') }}' day" } }
+          - not_null: { config: { where: "polled_at >= current_timestamp - interval '{{ var('test_days') }}' day" } }
       - name: route
         data_tests:
           - accepted_values:
               arguments: { values: "{{ env_var('CTA_ROUTES').replace(' ', '').split(',') }}" }
+              config: { where: "polled_at >= current_timestamp - interval '{{ var('test_days') }}' day" }
       - name: next_station_id
-        data_tests: [not_null]
+        data_tests:
+          - not_null: { config: { where: "polled_at >= current_timestamp - interval '{{ var('test_days') }}' day" } }
 
   - name: stg_cta_predictions
     description: Every CTA countdown, once each, current DATA_SOURCE only (live on the real-data machine).
     columns:
       - name: event_id
-        data_tests: [unique, not_null]
+        data_tests:
+          - unique: { config: { where: "polled_at >= current_timestamp - interval '{{ var('test_days') }}' day" } }
+          - not_null: { config: { where: "polled_at >= current_timestamp - interval '{{ var('test_days') }}' day" } }
       - name: route
         data_tests:
           - accepted_values:
               arguments: { values: "{{ env_var('CTA_ROUTES').replace(' ', '').split(',') }}" }
+              config: { where: "polled_at >= current_timestamp - interval '{{ var('test_days') }}' day" }
       - name: station_id
-        data_tests: [not_null]
+        data_tests:
+          - not_null: { config: { where: "polled_at >= current_timestamp - interval '{{ var('test_days') }}' day" } }
 
   - name: stg_model_predictions
     columns:
       - name: event_id
-        data_tests: [unique, not_null]
+        data_tests:
+          - unique: { config: { where: "made_at >= current_timestamp - interval '{{ var('test_days') }}' day" } }
+          - not_null: { config: { where: "made_at >= current_timestamp - interval '{{ var('test_days') }}' day" } }
       - name: stop_id
-        data_tests: [not_null]
+        data_tests:
+          - not_null: { config: { where: "made_at >= current_timestamp - interval '{{ var('test_days') }}' day" } }
   - name: stg_station_passages
     description: Every detected passage, once each, current DATA_SOURCE only (the truth, docs/design.md C4).
     columns:
       - name: event_id
-        data_tests: [unique, not_null]
+        data_tests:
+          - unique: { config: { where: "passed_at >= current_timestamp - interval '{{ var('test_days') }}' day" } }
+          - not_null: { config: { where: "passed_at >= current_timestamp - interval '{{ var('test_days') }}' day" } }
       - name: route
         data_tests:
           - accepted_values:
               arguments: { values: "{{ env_var('CTA_ROUTES').replace(' ', '').split(',') }}" }
+              config: { where: "passed_at >= current_timestamp - interval '{{ var('test_days') }}' day" }
       - name: uncertainty_s
-        data_tests: [not_null]
+        data_tests:
+          - not_null: { config: { where: "passed_at >= current_timestamp - interval '{{ var('test_days') }}' day" } }
 
   - name: stg_gtfs_current_feed
     description: The timetable version in use (exactly one row).
