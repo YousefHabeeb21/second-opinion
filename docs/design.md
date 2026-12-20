@@ -114,7 +114,7 @@ Each service prints a startup line, e.g. `[ingest] APP_ENV=dev | source=replay |
 ## B4. Connecting each platform
 
 ### One-time setup
-1. Docker Desktop (Mac, or Windows with WSL2) with **8 GB+ memory**
+1. Docker Desktop (Mac, or Windows with WSL2) with **12 GB+ memory**
 2. AWS CLI v2
 3. Clone → `make up ENV=dev` → `make replay`
 
@@ -506,5 +506,5 @@ Built in this order, a thin end-to-end slice first, each phase reviewed and test
 | CTA is a strong baseline (claims ±1 min) | Fine: report where each wins; v2 is the upgrade path |
 | Floci is young | Pin a version; fallback `kinesis-mock` + `amazon/dynamodb-local` + Chainguard MinIO (no code changes) |
 | Trino vs Athena SQL differences | Shared SQL; `adapter.dispatch`; `dbt parse` both targets in CI. Parsing never runs SQL, so **in P7 run a real `dbt build --target prod --select +model_segment_times`**: unverified whether Athena v3 can write `timestamp(6) with time zone` (`built_at`) into an Iceberg table and handle `at time zone` on the raw timestamptz columns. Fallback: `built_at` as `timestamp(6)` in UTC. |
-| Docker memory | 8 GB+. **Trino's heap is fixed at 3 GB** (`infra/local/trino/etc/jvm.config`): the image default (80% of visible RAM, 6+ GB of Docker's 8) got Trino killed mid-build twice on 2026-12-10; now a too-big query fails with an error instead. |
+| Docker memory | 12 GB+. **Trino's heap is fixed at 5 GB** (`infra/local/trino/etc/jvm.config`): the image default (80% of visible RAM) got Trino killed mid-build on 2026-12-10, and a 3 GB heap (in an 8 GB Docker) ran out once the lake held several full days. With a fixed heap, a too-big query fails with an error instead. |
 | GTFS URL, map tile terms | **GTFS verified 2026-12-09** (51 MB zip; rail `route_id`s = Train Tracker codes; all 129 live station IDs seen so far exist in GTFS). **Map tiles verified 2026-12-16:** OpenFreeMap public instance, free (commercial use too), no registration/key, no view or request limits; attribution (OpenFreeMap, © OpenMapTiles, Data from OpenStreetMap) is added automatically by MapLibre. Service is as-is and may end without notice: `MAP_STYLE_URL` swaps it |
